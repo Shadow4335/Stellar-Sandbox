@@ -83,6 +83,7 @@ output { min-width: 4ch; font-variant-numeric: tabular-nums; color: var(--gold);
 .facts dt { font-size: 14px; margin: 0; color: var(--dim); }
 .facts dd { margin: 0; color: var(--ivory); }
 .facts button { float: right; padding: 2px 10px; }
+.facts .credit { margin: 10px 0 0; font-size: 11px; color: var(--dim); }
 @media (max-width: 560px) { .facts { top: 60px; left: 10px; max-height: 30vh; font-size: 13px; } }
 
 #explainer { min-height: 100vh; padding: 96px 20px 80px; font: 18px/1.65 var(--reading); }

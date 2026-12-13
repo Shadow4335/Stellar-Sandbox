@@ -18,6 +18,8 @@ const FIELDS: [keyof Facts, string][] = [
 ];
 /** Seconds taken by a scale change or a flight to another body. */
 const EASE = 1;
+/** Days per second: above this an Earth day would flicker past rather than turn. */
+const SPIN_LIMIT = 0.12;
 const ease = (t: number) => t * t * (3 - 2 * t);
 const speedOf = (slider: number) => 10 ** slider;
 
@@ -49,6 +51,8 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   let camera: SolarCamera = defaultCamera;
   let days = daysSinceJ2000(Date.now());
+  // The Sun and planets turn by their own clock, which never runs faster than SPIN_LIMIT.
+  let spinDays = days;
   let paused = still.matches;
   let mix = 0, mixTarget = 0;
   let selected: number | null = null;
@@ -72,7 +76,7 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
     panel.innerHTML = `<button type="button" aria-label="Close">×</button><h2>${b.name}</h2><dl>${[
       ["Radius", `${Math.round(b.radiusKm).toLocaleString("en-GB")} km`],
       ...FIELDS.map(([key, title]) => [title, facts[key]]),
-    ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+    ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><p class="credit">Surface maps: Solar System Scope, CC BY 4.0</p>`;
     panel.querySelector("button")!.addEventListener("click", () => (panel.hidden = true));
     panel.hidden = false;
   }
@@ -107,6 +111,8 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
       stale = true;
     });
     renderer.resize(...(screen.size as [number, number]));
+    // Bodies show a plain procedural surface until the maps arrive.
+    renderer.maps.load().then(() => (stale = true), (error) => console.warn(error));
   }
 
   const pointers = new Map<number, { x: number; y: number }>();
@@ -204,14 +210,17 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
     const moving = !paused || mix !== mixTarget || flight.t < 1;
     if (!moving && !stale) return;
     stale = false;
-    if (!paused) days += dt * speed();
+    if (!paused) {
+      days += dt * speed();
+      spinDays += dt * Math.min(speed(), SPIN_LIMIT);
+    }
     const oldRadius = radiusOf(selected);
     if (mix !== mixTarget) {
       const next = still.matches ? mixTarget : mix + Math.sign(mixTarget - mix) * (dt / EASE);
       mix = Math.min(Math.max(next, 0), 1);
     }
     const eased = ease(mix);
-    placed = layout(days, eased);
+    placed = layout(days, eased, spinDays);
     // Keep the selected body the same size on screen while the scale changes.
     if (selected !== null && oldRadius > 0) {
       const k = radiusOf(selected) / oldRadius;
@@ -231,7 +240,8 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
     } else {
       camera = { ...camera, target };
     }
-    renderer!.draw({ camera, placed, paths: paths(days), mix: eased });
+    // Surfaces drift in step with the spin clock, so they freeze when paused.
+    renderer!.draw({ camera, placed, paths: paths(days), mix: eased, time: (spinDays * 8) % 1000 });
     updateLabels();
     const date = new Date(Date.UTC(2000, 0, 1, 12) + days * 86_400_000);
     const text = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

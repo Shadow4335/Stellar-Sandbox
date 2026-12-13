@@ -12,6 +12,8 @@ struct Scene {
   resolution: vec2f,
   sun: vec3f,
   count: u32,
+  time: f32,
+  textured: u32,
 }
 
 struct Body {
@@ -21,6 +23,7 @@ struct Body {
   spin: f32,
   color: vec3f,
   surface: f32,
+  layer: f32,
 }
 
 struct Path {
@@ -33,6 +36,14 @@ struct Path {
 @group(0) @binding(0) var<uniform> scene: Scene;
 @group(0) @binding(1) var<storage, read> bodies: array<Body>;
 @group(0) @binding(2) var<storage, read> paths: array<Path>;
+@group(0) @binding(3) var maps: texture_2d_array<f32>;
+@group(0) @binding(4) var wrap: sampler;
+
+const TAU: f32 = 6.28318530718;
+// Layers of `maps` beyond each body's own (see maps.ts).
+const NIGHT: i32 = 10;
+const CLOUDS: i32 = 11;
+const RINGS: i32 = 12;
 
 fn hash(p: vec3f) -> f32 {
   var q = fract(p * 0.1031);
@@ -79,16 +90,42 @@ fn ringDensity(rho: f32) -> f32 {
   return d * (0.7 + 0.6 * noise(vec3f(rho * 70.0, 0.5, 0.5))) * smoothstep(1.24, 1.27, rho);
 }
 
-/** The colour of the surface at unit normal n, before lighting. */
-fn surfaceColour(b: Body, n: vec3f) -> vec3f {
-  // Into the body's own turning frame.
+/** Saturn's rings at radius rho: colour and how much they block. */
+fn ringAt(rho: f32) -> vec4f {
+  if (rho < 1.24 || rho > 2.27) {
+    return vec4f(0.0);
+  }
+  if (scene.textured == 0u) {
+    let d = ringDensity(rho);
+    return vec4f(mix(vec3f(0.35, 0.27, 0.18), vec3f(0.75, 0.66, 0.5), d), d);
+  }
+  let t = textureSampleLevel(maps, wrap, vec2f((rho - 1.24) / 1.03, 0.5), RINGS, 0.0);
+  return vec4f(pow(t.rgb, vec3f(2.2)), t.a);
+}
+
+/** The direction n seen from the body's own turning frame: x at map longitude 0, z at the north pole. */
+fn bodyFrame(b: Body, n: vec3f) -> vec3f {
   let e1 = normalize(cross(vec3f(0.0, 1.0, 0.0), b.pole));
   let e2 = cross(b.pole, e1);
   let c = cos(b.spin);
   let s = sin(b.spin);
   let x = dot(n, e1);
   let y = dot(n, e2);
-  let q = vec3f(x * c + y * s, y * c - x * s, dot(n, b.pole));
+  return vec3f(x * c + y * s, y * c - x * s, dot(n, b.pole));
+}
+
+fn mapUV(q: vec3f) -> vec2f {
+  return vec2f(atan2(q.y, q.x) / TAU + 0.5, acos(clamp(q.z, -1.0, 1.0)) / (TAU * 0.5));
+}
+
+/** A map value in linear light. */
+fn sampleMap(layer: i32, uv: vec2f, lod: f32) -> vec3f {
+  return pow(textureSampleLevel(maps, wrap, uv, layer, lod).rgb, vec3f(2.2));
+}
+
+/** The colour of an unmapped surface at unit normal n, before lighting. */
+fn surfaceColour(b: Body, n: vec3f) -> vec3f {
+  let q = bodyFrame(b, n);
   let lat = q.z;
   let base = b.color;
   switch u32(b.surface) {
@@ -129,8 +166,11 @@ fn surfaceColour(b: Body, n: vec3f) -> vec3f {
       return base * (0.92 + 0.12 * fbm(vec3f(q.xy, lat * 9.0)));
     }
     case 8u: {
-      let spots = smoothstep(0.58, 0.72, fbm(q * 6.0));
-      return mix(base * (0.8 + 0.4 * noise(q * 11.0)), vec3f(0.16, 0.06, 0.02), spots);
+      // Sulphur plains, pale frost and dark volcanic vents.
+      var colour = mix(base, vec3f(0.62, 0.27, 0.05), smoothstep(0.45, 0.65, fbm(q * 3.5)));
+      colour = mix(colour, vec3f(0.72, 0.68, 0.45), smoothstep(0.52, 0.7, fbm(q * 5.0 + 4.0)));
+      colour = mix(colour, vec3f(0.06, 0.025, 0.01), smoothstep(0.66, 0.74, fbm(q * 9.0 + 2.0)));
+      return colour * (0.8 + 0.4 * noise(q * 40.0));
     }
     case 9u: {
       let crack = 1.0 - smoothstep(0.0, 0.05, abs(fbm(q * 4.0) - 0.5));
@@ -142,23 +182,152 @@ fn surfaceColour(b: Body, n: vec3f) -> vec3f {
   }
 }
 
+/** Thin air seen edge-on: colour, and how far out it reaches in body radii. */
+fn atmosphere(surface: u32) -> vec4f {
+  switch surface {
+    case 2u: { return vec4f(0.85, 0.65, 0.35, 0.05); }
+    case 3u: { return vec4f(0.2, 0.45, 1.0, 0.07); }
+    case 4u: { return vec4f(0.6, 0.35, 0.25, 0.03); }
+    case 5u: { return vec4f(0.55, 0.45, 0.35, 0.02); }
+    case 6u: { return vec4f(0.6, 0.5, 0.33, 0.02); }
+    case 7u: { return vec4f(0.3, 0.6, 0.75, 0.04); }
+    case 10u: { return vec4f(0.85, 0.45, 0.08, 0.12); }
+    default: { return vec4f(0.0); }
+  }
+}
+
+fn shadeSun(b: Body, n: vec3f, mu: f32, lod: f32) -> vec3f {
+  let q = bodyFrame(b, n);
+  let t = scene.time;
+  // Gas churns: the map is read through a slowly shifting warp, with fine granules on top.
+  let warp = vec2f(noise(q * 9.0 + vec3f(t * 0.6, 0.0, 0.0)), noise(q * 9.0 + vec3f(0.0, t * 0.6, 4.0))) - 0.5;
+  var colour = b.color;
+  if (scene.textured == 1u) {
+    colour = sampleMap(i32(b.layer), mapUV(q) + warp * 0.012, lod);
+  }
+  let granules = noise(q * 90.0 + vec3f(t * 1.5)) * 0.6 + noise(q * 37.0 - vec3f(t * 0.8)) * 0.4;
+  let spots = smoothstep(0.7, 0.8, noise(q * 6.0 + 21.0)) * smoothstep(0.55, 0.3, abs(q.z));
+  let surface = colour * (0.55 + 0.9 * granules) * (1.0 - 0.75 * spots) * 2.3;
+  // The edge is dimmer and redder: there we see higher, cooler gas.
+  return surface * mix(vec3f(0.5, 0.22, 0.08), vec3f(1.0), pow(mu, 0.55));
+}
+
 fn shadeBody(i: u32, dir: vec3f, p: vec3f) -> vec3f {
   let b = bodies[i];
-  let n = normalize(p - b.center);
-  let colour = surfaceColour(b, n);
-  if (b.surface == 0.0) {
-    // The Sun gives light; its edge is a little darker.
-    return colour * (0.55 + 0.45 * max(dot(n, -dir), 0.0));
+  var n = normalize(p - b.center);
+  let kind = u32(b.surface);
+  let mu = max(dot(n, -dir), 0.0);
+  // Texels per pixel at the middle of the disc picks the smaller copy of the map.
+  let pixel = 2.0 * scene.view.y / scene.resolution.y;
+  let lod = log2(max(length(b.center) * pixel * 2048.0 / (TAU * b.radius), 1.0));
+  if (kind == 0u) {
+    return shadeSun(b, n, mu, lod);
+  }
+
+  let q = bodyFrame(b, n);
+  let uv = mapUV(q);
+  let mapped = scene.textured == 1u && b.layer >= 0.0;
+  var colour: vec3f;
+  if (mapped) {
+    colour = sampleMap(i32(b.layer), uv, lod);
+  } else {
+    colour = surfaceColour(b, n);
   }
   let light = normalize(scene.sun - p);
-  var lit = max(dot(n, light), 0.0);
+
+  // Rock: treat brightness as height, so craters and valleys catch the low Sun.
+  let rocky = kind == 1u || kind == 4u;
+  if (mapped && rocky) {
+    let step = vec2f(1.0 / 2048.0, 1.0 / 1024.0) * exp2(lod) * 1.5;
+    let l = i32(b.layer);
+    let east = textureSampleLevel(maps, wrap, uv + vec2f(step.x, 0.0), l, lod).g
+      - textureSampleLevel(maps, wrap, uv - vec2f(step.x, 0.0), l, lod).g;
+    let south = textureSampleLevel(maps, wrap, uv + vec2f(0.0, step.y), l, lod).g
+      - textureSampleLevel(maps, wrap, uv - vec2f(0.0, step.y), l, lod).g;
+    let across = normalize(cross(b.pole, n) + vec3f(1e-5));
+    let up = cross(n, across);
+    n = normalize(n - across * east * 2.2 + up * south * 2.2);
+  }
+
+  let facing = dot(n, light);
+  var lit = max(facing, 0.0);
+  if (kind == 1u) {
+    // Loose dust reflects evenly: the full disc looks flat, not like a shaded ball.
+    lit = mix(lit, 2.0 * lit / (lit + mu + 0.05), 0.6);
+  }
+  if (atmosphere(kind).w > 0.0 && kind != 4u) {
+    // Cloud decks and gas fade towards the edge and into the night.
+    lit = smoothstep(-0.08, 0.9, facing) * (0.55 + 0.45 * sqrt(mu));
+  }
   if (i == scene.ringed) {
     let s = dot(b.center - p, b.pole) / dot(light, b.pole);
     if (s > 0.0) {
-      lit *= 1.0 - 0.8 * ringDensity(length(p + light * s - b.center) / b.radius);
+      lit *= 1.0 - 0.85 * ringAt(length(p + light * s - b.center) / b.radius).a;
     }
   }
-  return colour * (0.025 + 1.25 * lit);
+  var out = colour * (0.012 + 1.2 * lit);
+
+  if (kind == 3u && scene.textured == 1u) {
+    let day = smoothstep(-0.12, 0.2, facing);
+    let drift = vec2f(scene.time * 0.004, 0.0);
+    let cloud = sampleMap(CLOUDS, uv + drift, lod).r;
+    // The clouds nearer the Sun shade the ground.
+    let towards = mapUV(normalize(q + bodyFrame(b, light) * 0.012));
+    out *= 1.0 - 0.45 * sampleMap(CLOUDS, towards + drift, lod).r;
+    // The Sun glints off water.
+    let water = smoothstep(0.0, 0.05, colour.b - colour.r);
+    let glint = pow(max(dot(reflect(-light, n), -dir), 0.0), 160.0);
+    out += vec3f(1.0, 0.92, 0.75) * glint * water * (1.0 - cloud) * 0.6 * day;
+    out = mix(out, vec3f(1.35 * lit + 0.004), min(cloud * 1.3, 0.95));
+    out += sampleMap(NIGHT, uv, lod) * (1.0 - day) * (1.0 - cloud * 0.8) * 1.6;
+  }
+
+  // Air in front of the surface, thickest at the edge.
+  let air = atmosphere(kind);
+  if (air.w > 0.0) {
+    let haze = pow(1.0 - mu, 2.5) * min(air.w * 12.0, 0.8);
+    out = mix(out, air.rgb * smoothstep(-0.2, 0.5, facing), haze);
+  }
+  return out;
+}
+
+/** The glow of air beyond a body's edge, lit on the side facing the Sun. */
+fn halo(b: Body, dir: vec3f, pixel: f32) -> vec3f {
+  let air = atmosphere(u32(b.surface));
+  let along = dot(dir, b.center);
+  if (air.w == 0.0 || along <= 0.0 || b.radius < 3.0 * pixel * along) {
+    return vec3f(0.0);
+  }
+  let off = dir * along - b.center;
+  var height = length(off) / b.radius - 1.0;
+  if (height < -pixel * along / b.radius || height > air.w * 2.0) {
+    return vec3f(0.0);
+  }
+  height = max(height, 0.0);
+  let day = smoothstep(-0.35, 0.5, dot(normalize(off), normalize(scene.sun - b.center)));
+  return air.rgb * exp(-height / (air.w * 0.4)) * day * 0.8;
+}
+
+/** The Sun's outer glow, with uneven streamers. */
+fn corona(dir: vec3f, nearest: f32) -> vec3f {
+  let sun = bodies[0];
+  let along = dot(dir, sun.center);
+  if (along <= 0.0 || nearest < along - sun.radius) {
+    return vec3f(0.0);
+  }
+  let off = dir * along - sun.center;
+  var x = length(off) / sun.radius;
+  if (x < 0.97 || x > 6.0) {
+    return vec3f(0.0);
+  }
+  x = max(x, 1.0);
+  let around = off / length(off);
+  let t = scene.time;
+  let streamers = noise(around * 5.0 + vec3f(t * 0.15)) * 0.7 + noise(around * 14.0 - vec3f(t * 0.3)) * 0.3;
+  // Tongues of gas just above the surface.
+  let tongues = smoothstep(0.62, 0.85, noise(around * 9.0 + vec3f(x * 6.0 - t))) * exp(-(x - 1.0) * 14.0);
+  let glow = exp(-(x - 1.0) * 5.0) * (0.35 + 0.9 * streamers) + 0.12 * streamers * streamers / (x * x * x);
+  return (vec3f(1.0, 0.55, 0.18) * glow + vec3f(1.0, 0.25, 0.05) * tongues) * smoothstep(6.0, 3.0, x);
 }
 
 fn stars(dir: vec3f) -> vec3f {
@@ -181,16 +350,36 @@ fn stars(dir: vec3f) -> vec3f {
 
   var nearest = 1e9;
   var found = -1;
+  var cover = 0.0;
   for (var i = 0u; i < scene.count; i++) {
-    let t = sphere(vec3f(0.0), dir, bodies[i].center, bodies[i].radius);
+    let c = bodies[i].center;
+    let radius = bodies[i].radius;
+    let along = dot(dir, c);
+    let off = length(c - dir * along);
+    let soft = along * pixel;
+    if (along <= 0.0 || off > radius + 0.5 * soft) {
+      continue;
+    }
+    // Pixels on the limb are only partly covered by the body.
+    let t = along - sqrt(max(radius * radius - off * off, 0.0));
     if (t > 0.0 && t < nearest) {
       nearest = t;
       found = i32(i);
+      cover = clamp((radius - off) / soft + 0.5, 0.0, 1.0);
     }
   }
   var colour = stars(dir);
   if (found >= 0) {
-    colour = shadeBody(u32(found), dir, dir * nearest);
+    colour = mix(colour, shadeBody(u32(found), dir, dir * nearest), cover);
+  }
+  // Glows fill what the body in this pixel leaves uncovered, and never show through a nearer one.
+  colour += corona(dir, nearest) * select(1.0, 1.0 - cover, found == 0);
+  for (var i = 1u; i < scene.count; i++) {
+    if (i32(i) == found) {
+      colour += halo(bodies[i], dir, pixel) * (1.0 - cover);
+    } else if (dot(dir, bodies[i].center) < nearest) {
+      colour += halo(bodies[i], dir, pixel);
+    }
   }
 
   // Orbit lines. In visible scale the distance from the Sun is compressed, so each is drawn by angle.
@@ -198,7 +387,9 @@ fn stars(dir: vec3f) -> vec3f {
     let path = paths[j];
     let facing = dot(dir, path.normal);
     let t = dot(scene.sun, path.normal) / facing;
-    if (t > 0.0 && t < nearest) {
+    // A line would cross the face of the planet that rides on it, so stop it just short.
+    let onBody = found > 0 && length(dir * t - bodies[max(found, 0)].center) < 2.0 * bodies[max(found, 0)].radius;
+    if (t > 0.0 && t < nearest && !onBody) {
       let q = dir * t - scene.sun;
       let r = length(q);
       let true_r = path.a * (1.0 - path.e * path.e) / (1.0 + path.e * dot(q, path.axis) / r);
@@ -214,12 +405,11 @@ fn stars(dir: vec3f) -> vec3f {
   if (t > 0.0 && t < nearest) {
     let p = dir * t;
     let rho = length(p - saturn.center) / saturn.radius;
-    let density = ringDensity(rho);
-    if (density > 0.0) {
+    let ring = ringAt(rho);
+    if (ring.a > 0.0) {
       let light = normalize(scene.sun - p);
-      let shadow = select(1.0, 0.08, sphere(p, light, saturn.center, saturn.radius) > 0.0);
-      let ring = mix(vec3f(0.35, 0.27, 0.18), vec3f(0.75, 0.66, 0.5), density) * shadow;
-      colour = mix(colour, ring, min(density, 1.0));
+      let shadow = select(1.0, 0.06, sphere(p, light, saturn.center, saturn.radius) > 0.0);
+      colour = mix(colour, ring.rgb * shadow * 1.25, ring.a);
     }
   }
 

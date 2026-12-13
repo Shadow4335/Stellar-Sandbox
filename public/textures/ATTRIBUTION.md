@@ -1,0 +1,3 @@
+Surface maps by Solar System Scope (https://www.solarsystemscope.com/textures/), licensed
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Downloaded unmodified from Wikimedia
+Commons ("Solarsystemscope texture 2k *").

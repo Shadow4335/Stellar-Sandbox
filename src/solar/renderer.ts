@@ -3,6 +3,7 @@ import { effect, frame, sampler, storage, target } from "vgpu";
 import bloomShader from "../render/bloom.wgsl";
 import compositeShader from "../render/composite.wgsl";
 import { basis, viewScale, type SolarCamera } from "./camera";
+import { createMaps } from "./maps";
 import { COMPRESS, type Placed, type paths } from "./orbits";
 import solarShader from "./solar.wgsl";
 
@@ -16,6 +17,8 @@ export interface SolarFrame {
   placed: Placed[];
   paths: ReturnType<typeof paths>;
   mix: number;
+  /** Drives the moving parts of the surfaces: clouds and the Sun. */
+  time: number;
 }
 
 export function createSolarRenderer(gpu: Gpu, output: Output) {
@@ -25,6 +28,7 @@ export function createSolarRenderer(gpu: Gpu, output: Output) {
   const downs = levels.map(() => effect(gpu, bloomShader));
   const composite = effect(gpu, compositeShader);
   const linear = sampler(gpu, { minFilter: "linear", magFilter: "linear" });
+  const maps = createMaps(gpu);
   let size: [number, number] = [2, 2];
   let bodies: ReturnType<typeof storage> | undefined;
   let lines: ReturnType<typeof storage> | undefined;
@@ -46,13 +50,14 @@ export function createSolarRenderer(gpu: Gpu, output: Output) {
     composite.set({ scene: scene.color, b1, b2, b3, b4, b5, samp: linear });
   }
 
-  function draw({ camera, placed, paths, mix }: SolarFrame) {
+  function draw({ camera, placed, paths, mix, time }: SolarFrame) {
     const { offset, forward, right, up } = basis(camera);
     // Relative to the camera while still in double precision.
     const relative = (p: number[]) => p.map((v, k) => v - camera.target[k] - offset[k]);
-    const packed = new Float32Array(placed.length * 12);
+    const packed = new Float32Array(placed.length * 16);
     placed.forEach((p, i) => {
-      packed.set([...relative(p.center), p.radius, ...p.pole, p.spin, ...p.body.color, p.body.surface], i * 12);
+      const look = [...p.body.color, p.body.surface, p.body.map ?? -1, 0, 0, 0];
+      packed.set([...relative(p.center), p.radius, ...p.pole, p.spin, ...look], i * 16);
     });
     const orbitData = new Float32Array(paths.length * 8);
     paths.forEach((p, i) => orbitData.set([...p.normal, p.a, ...p.axis, p.e], i * 8));
@@ -75,7 +80,11 @@ export function createSolarRenderer(gpu: Gpu, output: Output) {
         resolution: size,
         sun: relative([0, 0, 0]),
         count: placed.length,
+        time,
+        textured: maps.ready ? 1 : 0,
       },
+      maps: maps.surfaces,
+      wrap: maps.wrap,
       bodies,
       paths: lines,
     });
@@ -86,5 +95,5 @@ export function createSolarRenderer(gpu: Gpu, output: Output) {
     });
   }
 
-  return { resize, draw };
+  return { resize, draw, maps };
 }

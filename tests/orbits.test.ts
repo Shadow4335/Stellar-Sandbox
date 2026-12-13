@@ -2,6 +2,15 @@ import { describe, expect, test } from "vitest";
 import { BODIES, body } from "../src/solar/bodies";
 import { layout, mapDistance, planetPosition, solveKepler } from "../src/solar/orbits";
 
+/** The direction of a body's map longitude 0, as solar.wgsl turns it. */
+function facing(pole: number[], spin: number) {
+  const unit = (v: number[]) => v.map((x) => x / Math.hypot(...v));
+  const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const e1 = unit(cross([0, 1, 0], pole));
+  const e2 = cross(pole, e1);
+  return e1.map((v, k) => v * Math.cos(spin) + e2[k] * Math.sin(spin));
+}
+
 const gap = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 describe("orbits", () => {
@@ -41,6 +50,27 @@ describe("orbits", () => {
         expect(gap(moon.center, parent.center)).toBeGreaterThan(edge + moon.radius);
       }
     }
+  });
+
+  test("large moons keep the same face to their planet", () => {
+    for (const days of [0, 1.3, 40]) {
+      const placed = layout(days, 0);
+      for (const moon of placed.filter((p) => p.body.parent === "Earth" || p.body.parent === "Jupiter")) {
+        const parent = placed.find((p) => p.body.name === moon.body.parent)!;
+        const toParent = parent.center.map((v, k) => v - moon.center[k]);
+        const length = Math.hypot(...toParent);
+        const front = facing(moon.pole, moon.spin);
+        const cos = front.reduce((s, v, k) => s + (v * toParent[k]) / length, 0);
+        expect(cos).toBeGreaterThan(0.9);
+      }
+    }
+  });
+
+  test("planets turn on their own clock, so fast time does not spin them into a blur", () => {
+    const earth = (spinDays: number) => layout(100, 0, spinDays).find((p) => p.body.name === "Earth")!;
+    expect(earth(0).spin).toBeCloseTo(0, 6);
+    expect(earth(0).center).toEqual(earth(5).center);
+    expect(earth(0.25).spin).toBeGreaterThan(1);
   });
 
   test("has the Sun, eight planets and seven moons", () => {

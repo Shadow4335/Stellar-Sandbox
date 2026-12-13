@@ -9,8 +9,10 @@ export interface Body {
   radiusKm: number;
   /** Linear RGB. */
   color: [number, number, number];
-  /** Which procedural surface solar.wgsl draws. */
+  /** How solar.wgsl lights it, and what it draws while there is no map. */
   surface: number;
+  /** Layer in the stack of surface maps (see maps.ts). */
+  map?: number;
   /** Axial tilt, and the ecliptic longitude the north pole leans towards (degrees). */
   tilt: number;
   poleLon?: number;
@@ -73,5 +75,10 @@ export const BODIES: Body[] = [
   // Triton goes backwards: its orbit is tipped past 90 degrees.
   moon("Triton", "Neptune", 1353.4, [0.55, 0.45, 0.42], 1, 354_759, 5.876854, 0.00002, 156.9, 2.9),
 ];
+
+const MAPS: Record<string, number> = {
+  Sun: 0, Mercury: 1, Venus: 2, Earth: 3, Mars: 4, Jupiter: 5, Saturn: 6, Uranus: 7, Neptune: 8, Moon: 9,
+};
+for (const b of BODIES) b.map = MAPS[b.name];
 
 export const body = (name: string) => BODIES.find((b) => b.name === name)!;

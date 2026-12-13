@@ -93,8 +93,21 @@ export interface Placed {
   spin: number;
 }
 
-/** Every body in BODIES order. `mix` runs from 0 (visible scale) to 1 (real scale). */
-export function layout(days: number, mix: number): Placed[] {
+/** The rotation that turns a body's map longitude 0 towards `direction`. */
+function turnTowards(pole: Vec3, direction: Vec3) {
+  const u = cross([0, 1, 0], pole);
+  const length = Math.hypot(...u);
+  const e1: Vec3 = [u[0] / length, u[1] / length, u[2] / length];
+  const e2 = cross(pole, e1);
+  const along = (e: Vec3) => e[0] * direction[0] + e[1] * direction[1] + e[2] * direction[2];
+  return Math.atan2(along(e2), along(e1));
+}
+
+/**
+ * Every body in BODIES order. `mix` runs from 0 (visible scale) to 1 (real scale). `spinDays` is the
+ * clock the Sun and planets turn by, which the view slows when time runs fast.
+ */
+export function layout(days: number, mix: number, spinDays = days): Placed[] {
   const centres = new Map<string, Vec3>([["Sun", [0, 0, 0]]]);
   return BODIES.map((b) => {
     if (b.elements) {
@@ -104,13 +117,13 @@ export function layout(days: number, mix: number): Placed[] {
     } else if (b.orbit) {
       centres.set(b.name, sum(centres.get(b.parent!)!, 1, moonDirection(b, days), mapMoonOrbit(b, mix)));
     }
-    const turns = (days * 24) / b.rotationHours;
-    return {
-      body: b,
-      center: centres.get(b.name)!,
-      radius: mapRadius(b, mix),
-      pole: poleOf(b),
-      spin: (turns - Math.floor(turns)) * 2 * Math.PI,
-    };
+    const center = centres.get(b.name)!;
+    const pole = poleOf(b);
+    const turns = (spinDays * 24) / b.rotationHours;
+    // Moons are tidally locked: the same face always looks at the planet.
+    const spin = b.orbit
+      ? turnTowards(pole, sum(centres.get(b.parent!)!, 1, center, -1))
+      : (turns - Math.floor(turns)) * 2 * Math.PI;
+    return { body: b, center, radius: mapRadius(b, mix), pole, spin };
   });
 }

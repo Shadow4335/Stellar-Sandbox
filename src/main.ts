@@ -1,9 +1,10 @@
 import { init } from "vgpu";
 import { mountMusic } from "./audio/music";
 import { mountIntro } from "./intro/intro";
+import { fetchMaps } from "./solar/maps";
 import { dress } from "./ui/dress";
 import { mountPill } from "./ui/pill";
-import { mountSim } from "./ui/sim";
+import { mountSim, type Sim } from "./ui/sim";
 import { mountSolar } from "./ui/solar";
 
 type View = "sim" | "solar";
@@ -14,10 +15,18 @@ const gpu = init().catch((error) => {
   console.error(error);
   return null;
 });
-const views = gpu.then((device) => ({
-  sim: mountSim(document.querySelector("#sim")!, device),
-  solar: mountSolar(document.querySelector("#solar")!, device),
-}));
+// A view is set up the first time it is wanted, so that a link to one does not build the other.
+const views: Partial<Record<View, Sim>> = {};
+const view = (name: View, device: Awaited<typeof gpu>) =>
+  (views[name] ??= (name === "sim" ? mountSim : mountSolar)(document.querySelector(`#${name}`)!, device));
+// The planet maps are the heaviest download here, so they start as soon as they look likely to be wanted.
+const preloadMaps = () => {
+  const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (navigator.gpu && !saving) void fetchMaps().catch(() => {});
+};
+for (const type of ["pointerenter", "pointerdown", "focus"]) {
+  document.querySelector("#tab-solar")!.addEventListener(type, preloadMaps);
+}
 // The explainer needs no graphics device, so it is ready even where the simulation is not.
 const pill = mountPill(document.querySelector("#sim")!);
 // After the pill, so the explainer's sliders exist.
@@ -31,11 +40,10 @@ function show(name: View) {
     document.getElementById(tab.getAttribute("aria-controls")!)!.hidden = !selected;
   }
   history.replaceState(null, "", name === "sim" ? location.pathname : `#${name}`);
-  void views.then(({ sim, solar }) => {
-    const all = { sim, solar };
+  void gpu.then((device) => {
     // Stop the other first, so the camera is released before this view can ask for it.
-    for (const [key, view] of Object.entries(all)) if (key !== name) view.setActive(false);
-    all[name].setActive(true);
+    for (const [key, other] of Object.entries(views)) if (key !== name) other.setActive(false);
+    view(name, device).setActive(true);
   });
 }
 
@@ -44,9 +52,14 @@ for (const tab of tabs) tab.addEventListener("click", () => show(tab.id.slice(4)
 // door is chosen. Old links to the explainer tab open its panel.
 const intro = document.querySelector<HTMLElement>("#intro")!;
 const wantsExplainer = location.hash === "#explainer";
-if (location.hash === "") mountIntro(intro, show);
-else {
+if (location.hash === "") {
+  mountIntro(intro, show);
+  // While the intro plays, build the black hole and fetch the maps, so that either door opens at once.
+  void gpu.then((device) => view("sim", device));
+  window.addEventListener("load", preloadMaps);
+} else {
   intro.remove();
+  if (location.hash === "#solar") preloadMaps();
   show(location.hash === "#solar" ? "solar" : "sim");
 }
 if (wantsExplainer) pill.open();

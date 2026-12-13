@@ -14,6 +14,21 @@ export const MAP_FILES = [
 const [WIDTH, HEIGHT] = [2048, 1024];
 const LEVELS = 9;
 
+let downloads: Promise<Blob[]> | null = null;
+
+/** The map files, downloaded once. Asking early means they are here by the time the view wants them. */
+export function fetchMaps() {
+  downloads ??= Promise.all(MAP_FILES.map(async (file) => {
+    const response = await fetch(`/textures/${file}`);
+    if (!response.ok) throw new Error(`Could not load ${file}: ${response.status}`);
+    return response.blob();
+  })).catch((error) => {
+    downloads = null;
+    throw error;
+  });
+  return downloads;
+}
+
 export function createMaps(gpu: Gpu) {
   const surfaces = texture(gpu, {
     kind: "2d-array",
@@ -56,11 +71,10 @@ export function createMaps(gpu: Gpu) {
   }
 
   async function load() {
-    await Promise.all(MAP_FILES.map(async (file, layer) => {
-      const response = await fetch(`/textures/${file}`);
-      if (!response.ok) throw new Error(`Could not load ${file}: ${response.status}`);
+    const blobs = await fetchMaps();
+    await Promise.all(blobs.map(async (blob, layer) => {
       // Keep the file's own values: the shader does the colour conversion.
-      const image = await createImageBitmap(await response.blob(), {
+      const image = await createImageBitmap(blob, {
         resizeWidth: WIDTH,
         resizeHeight: HEIGHT,
         colorSpaceConversion: "none",

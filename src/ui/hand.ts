@@ -1,7 +1,7 @@
 /** The "Hand control" button, the camera preview, and what the gestures do to the view. */
 import { idleState, readHands, type Hand, type Mode } from "../input/gestures";
 import { createHandControl, errorMessage } from "../input/hand-control";
-import { loadDetector, openCamera } from "../input/mediapipe";
+import { loadDetector, openCamera, preloadDetector } from "../input/mediapipe";
 
 const LABELS: Record<Mode, string> = { idle: "Idle", move: "Pan/tilt", zoom: "Zoom" };
 
@@ -48,6 +48,8 @@ export function mountHandControl(root: HTMLElement, actions: HandActions) {
     say(message);
   }
 
+  // Reaching for the button is notice enough to start the download.
+  for (const type of ["pointerenter", "pointerdown", "focus"]) button.addEventListener(type, preloadDetector);
   button.addEventListener("click", async () => {
     if (on) return off();
     set(true);

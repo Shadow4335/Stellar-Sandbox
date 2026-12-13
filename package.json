@@ -1,5 +1,5 @@
 {
-  "name": "gargantua",
+  "name": "stellar-sandbox",
   "version": "1.0.0",
   "scripts": {
     "predev": "node scripts/copy-mediapipe.mjs",

@@ -1,7 +1,8 @@
-# Gargantua
+# Stellar Sandbox
 
-A live simulation of the black hole from *Interstellar*, built on [vgpu](https://vgpu.sh), with an
-interactive explainer about black holes, opened from the floating pill on the simulation. An independent project, not affiliated with the film.
+A live black hole and Solar System to fly around, built on [vgpu](https://vgpu.sh). The black hole is
+Gargantua from *Interstellar*, with an interactive explainer that opens from the floating pill on the
+simulation. An independent project, not affiliated with the film.
 
 ## Run it
 

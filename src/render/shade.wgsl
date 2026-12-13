@@ -1,5 +1,7 @@
 // Per-frame shading: march the gas along the baked passes through the disk layer.
 
+import { fbm, readStreaks } from "./streaks.wgsl";
+
 struct Shade {
   time: f32,
   spin: f32,
@@ -20,6 +22,8 @@ struct Shade {
 @group(0) @binding(5) var<storage, read> colours: array<vec4f>;
 // Simulated gas: (density, heat * density) on a grid of 192 rings by 512 cells.
 @group(0) @binding(6) var<storage, read> gas: array<vec4f>;
+// The streak pattern by angle, radius and height; see streaks.wgsl.
+@group(0) @binding(7) var streakTable: texture_3d<f32>;
 
 const PERIOD: f32 = 60.0;
 const FLOW: f32 = 4.0;
@@ -31,25 +35,10 @@ const FILM_FLOOR: f32 = 0.62;
 const MIN_KELVIN: f32 = 800.0;
 const MAX_KELVIN: f32 = 20000.0;
 
-fn noise(p: vec3f) -> f32 {
-  let i = floor(p);
-  let f = fract(p);
-  let u = f * f * (3.0 - 2.0 * f);
-  return textureSampleLevel(lattice, wrap, (i + u + 0.5) / 64.0, 0.0).x;
-}
-
-fn fbm(p: vec3f) -> f32 {
-  return (noise(p) * 0.57 + noise(p * 2.03 + 7.1) * 0.29 + noise(p * 4.11 + 3.3) * 0.14);
-}
-
 /** Gas streaks carried around at the orbital rate of their radius. */
 fn streaks(r: f32, phi: f32, height: f32, age: f32) -> f32 {
   let angle = phi - age * FLOW / (r * sqrt(r) + shade.spin);
-  let ring = vec2f(cos(angle), sin(angle));
-  let warp = noise(vec3f(ring * 3.0, r * 0.45 + height * 0.5)) - 0.5;
-  let clumps = fbm(vec3f(ring * 6.0 + height * 0.7, r * 1.1 + warp * 3.0));
-  let bands = fbm(vec3f(ring * 1.4, r * 1.25 + warp * 2.0 + height * 0.4 + 31.0));
-  return mix(bands, clumps, 0.45);
+  return readStreaks(streakTable, wrap, angle, r, height);
 }
 
 /** Two phases crossfaded so differential rotation never winds the pattern into noise. */
@@ -184,7 +173,7 @@ fn stars(direction: vec3f) -> vec3f {
   // A faint tilted band of gas, so the lensing has something large to warp.
   let tilted = dot(direction, normalize(vec3f(0.25, 0.35, 0.9)));
   let band = exp(-tilted * tilted * 18.0);
-  let cloud = fbm(direction * 5.0);
+  let cloud = fbm(lattice, wrap, direction * 5.0);
   let nebula = vec3f(0.018, 0.022, 0.036) * band * cloud * cloud * 2.5;
   return nebula + starLayer(direction, 60.0, 0.09) + starLayer(direction, 140.0, 0.08) * 0.6;
 }

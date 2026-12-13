@@ -1,4 +1,4 @@
-import { compute, effect, frame, sampler, storage, target, texture } from "vgpu";
+import { effect, frame, sampler, storage, target } from "vgpu";
 import { blackbodyTable } from "../physics/blackbody";
 import { createGas, GRID, innerRadius } from "../sim/gas";
 import { temperatureProfile } from "../physics/disk";
@@ -7,8 +7,8 @@ import { createBake, DISK_OUTER } from "./bake";
 import bloomShader from "./bloom.wgsl";
 import { clampOrbit, defaultOrbit, type Orbit } from "./camera";
 import compositeShader from "./composite.wgsl";
-import noiseShader from "./noise.wgsl";
 import shadeShader from "./shade.wgsl";
+import { createStreakTable } from "./streak-table";
 
 export type Look = "film" | "physics";
 export type Quality = "low" | "medium" | "high";
@@ -46,25 +46,12 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
   const composite = effect(gpu, compositeShader);
   const linear = sampler(gpu, { minFilter: "linear", magFilter: "linear" });
 
-  const lattice = texture(gpu, {
-    kind: "3d",
-    size: [64, 64, 64],
-    format: "rgba8unorm",
-    usage: ["storage_binding", "texture_binding"],
-  });
-  compute(gpu, noiseShader, { set: { lattice } }).dispatch(16, 16, 16);
-  const wrap = sampler(gpu, {
-    minFilter: "linear",
-    magFilter: "linear",
-    addressModeU: "repeat",
-    addressModeV: "repeat",
-    addressModeW: "repeat",
-  });
+  const { table: streakTable, lattice, wrap } = createStreakTable(gpu);
   const profile = storage(gpu, 256 * 4, "read");
   const colours = storage(gpu, 256 * 16, "read");
   colours.write(blackbodyTable(256, 800, 20000) as Float32Array<ArrayBuffer>);
   let profileSpin = -1;
-  shade.set({ lattice, wrap, profile, colours });
+  shade.set({ lattice, wrap, profile, colours, streakTable });
 
   const gas = createGas(gpu, settings.spin);
   const stirring = { turbulence: 1, infall: 1 };

@@ -1,6 +1,6 @@
 import { target } from "vgpu";
 import { init } from "vgpu/node";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { defaultOrbit } from "../src/render/camera";
 import { createRenderer, type Look } from "../src/render/renderer";
 
@@ -93,4 +93,62 @@ describe("thick disk", () => {
     expect(brightest).toBeGreaterThan(0.3);
     expect(brightest).toBeLessThan(9);
   });
+});
+
+test("a dropped clump changes what the disk looks like", async () => {
+  const make = () => {
+    const out = target(gpu, { size: [W, H] });
+    return createRenderer(gpu, out, { look: "film", spin: 0.6, quality: "high" });
+  };
+  const plain = make(), dropped = make();
+  plain.frame(5);
+  dropped.frame(5);
+  dropped.dropClump();
+  plain.frame(5.2);
+  dropped.frame(5.2);
+  const read = (r: ReturnType<typeof make>) => r.scene.color.readFloats({ mipLevel: 0, region: "all" });
+  const [a, b] = [await read(plain), await read(dropped)];
+  let changed = 0;
+  for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 0.03) changed++;
+  expect(changed).toBeGreaterThan(40);
+});
+
+/** Scene brightness per pixel, before bloom and tone mapping. */
+async function sceneLight(renderer: ReturnType<typeof createRenderer>) {
+  const hdr = await renderer.scene.color.readFloats({ mipLevel: 0, region: "all" });
+  return Float32Array.from({ length: hdr.length / 4 }, (_, i) => hdr[i * 4] + hdr[i * 4 + 1] + hdr[i * 4 + 2]);
+}
+
+test("film look keeps the outer disk lit at extreme spin", async () => {
+  const outer = async (spin: number) => {
+    const renderer = createRenderer(gpu, target(gpu, { size: [W, H] }), { look: "film", spin, quality: "high" });
+    renderer.frame(5);
+    const light = await sceneLight(renderer);
+    let sum = 0;
+    for (let y = 70; y < 110; y++) for (let x = 45; x < 75; x++) sum += light[y * W + x];
+    return sum;
+  };
+  const ratio = (await outer(0.999)) / (await outer(0.6));
+  console.log("outer ratio", ratio.toFixed(2));
+  expect(ratio).toBeGreaterThan(0.4);
+});
+
+test("a dropped clump stands out as a bright knot", async () => {
+  const make = () => {
+    const renderer = createRenderer(gpu, target(gpu, { size: [W, H] }), { look: "film", spin: 0.6, quality: "high" });
+    renderer.setOrbit({ ...defaultOrbit, elevation: 0.45 }, false);
+    renderer.frame(5);
+    return renderer;
+  };
+  const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
+  const plain = make(), dropped = make();
+  dropped.dropClump();
+  random.mockRestore();
+  plain.frame(5.2);
+  dropped.frame(5.2);
+  const a = await sceneLight(plain), b = await sceneLight(dropped);
+  let brighter = 0;
+  for (let i = 0; i < a.length; i++) if (b[i] - a[i] > 0.6) brighter++;
+  console.log("brighter pixels", brighter);
+  expect(brighter).toBeGreaterThan(150);
 });

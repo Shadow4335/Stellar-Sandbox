@@ -8,6 +8,8 @@ struct Shade {
   physics: f32,
   samples: f32,
   peakKelvin: f32,
+  gasMin: f32,
+  gasMax: f32,
 }
 
 @group(0) @binding(0) var<uniform> shade: Shade;
@@ -16,12 +18,16 @@ struct Shade {
 @group(0) @binding(3) var wrap: sampler;
 @group(0) @binding(4) var<storage, read> profile: array<f32>;
 @group(0) @binding(5) var<storage, read> colours: array<vec4f>;
+// Simulated gas: (density, heat * density) on a grid of 192 rings by 512 cells.
+@group(0) @binding(6) var<storage, read> gas: array<vec4f>;
 
 const PERIOD: f32 = 60.0;
 const FLOW: f32 = 4.0;
 const FLARE: f32 = 0.02;
 const GAIN: f32 = 1.5;
 const DEPTH: f32 = 2.2;
+// The film painted its disk at one temperature; keep that look from fading out at extreme spin.
+const FILM_FLOOR: f32 = 0.62;
 const MIN_KELVIN: f32 = 800.0;
 const MAX_KELVIN: f32 = 20000.0;
 
@@ -92,10 +98,23 @@ fn glow(kelvin: f32) -> vec3f {
   return colour * heat * heat * heat * heat * GAIN;
 }
 
-/** Surface density of the gas as seen from above. */
-fn surfaceDensity(r: f32) -> f32 {
-  let u = clamp((r - shade.isco) / (shade.diskOuter - shade.isco), 0.0, 1.0);
-  return smoothstep(shade.isco * 0.8, shade.isco * 1.15, r) * (1.0 - smoothstep(0.5, 1.0, u));
+fn cell(i: i32, j: i32) -> vec2f {
+  return gas[u32(clamp(i, 0, 191) * 512 + (j + 512) % 512)].xy;
+}
+
+/** Surface density and heat of the simulated gas, smoothly interpolated. */
+fn gasAt(r: f32, phi: f32) -> vec2f {
+  let ring = log(max(r, shade.gasMin) / shade.gasMin) / log(shade.gasMax / shade.gasMin) * 192.0 - 0.5;
+  let turn = fract(phi / 6.28318530718) * 512.0 - 0.5;
+  let i = i32(floor(ring));
+  let j = i32(floor(turn));
+  let u = fract(ring);
+  let v = fract(turn);
+  let value = mix(mix(cell(i, j), cell(i, j + 1), v), mix(cell(i + 1, j), cell(i + 1, j + 1), v), u);
+  // Fade out towards the outer edge of the disk.
+  let t = clamp((r - shade.isco) / (shade.diskOuter - shade.isco), 0.0, 1.0);
+  let fade = 1.0 - smoothstep(0.5, 1.0, t);
+  return vec2f(value.x * fade, value.y / max(value.x, 1e-3));
 }
 
 struct Light {
@@ -117,18 +136,27 @@ fn march(light: Light, start: vec3f, end: vec3f, lambda: f32, eCam: f32, jitter:
     let r = radiusOf(x);
     let half = FLARE * r;
     let height = x.z / half;
-    let n = smoothstep(0.36, 0.66, turbulence(r, atan2(x.y, x.x), height));
+    let phi = atan2(x.y, x.x);
+    let flow = gasAt(r, phi);
+    if (flow.x < 0.003) {
+      continue;
+    }
+    // Freshly disturbed gas holds together as a bright knot instead of following the fine texture.
+    let heat = clamp(flow.y, 0.0, 1.0);
+    let n = mix(smoothstep(0.36, 0.66, turbulence(r, phi, height)), 1.0, 0.85 * heat);
     // Turbulent gas billows: denser patches stand taller.
     let puff = height / (0.35 + 0.8 * n);
-    let density = surfaceDensity(r) * exp(-0.5 * puff * puff) * (0.04 + 1.8 * n * n * n);
+    let density = flow.x * exp(-0.5 * puff * puff) * (0.04 + 1.8 * n * n * n);
     if (density < 0.002) {
       continue;
     }
     let tau = density * DEPTH * ds / (2.5 * half);
     let g = mix(1.0, shift(max(r, shade.isco), lambda, eCam), shade.physics);
-    let kelvin = shade.peakKelvin * temperature(r) * g;
+    let base = temperature(r);
+    let warmth = mix(max(base, FILM_FLOOR), base, shade.physics);
+    let kelvin = shade.peakKelvin * warmth * (1.0 + 0.3 * heat) * g;
     let absorbed = 1.0 - exp(-tau);
-    out.emitted += glow(kelvin) * (0.12 + 1.9 * n * n) * absorbed * out.through;
+    out.emitted += glow(kelvin) * (0.3 + 1.6 * n * n) * absorbed * out.through;
     out.through *= 1.0 - absorbed;
   }
   return out;

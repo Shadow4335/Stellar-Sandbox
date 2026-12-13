@@ -34,6 +34,12 @@
             <option value="high" selected>High</option>
           </select></label>
         <button type="button" id="reset">Reset view</button>
+        <div class="group">
+          <button type="button" id="pause">Pause</button>
+          <label class="field">Turbulence <input type="range" name="turbulence" min="0" max="2" step="0.05" value="1" /></label>
+          <label class="field">Infall <input type="range" name="infall" min="0" max="3" step="0.05" value="1" /></label>
+          <button type="button" id="drop">Drop a clump</button>
+        </div>
         <p id="caption" aria-live="polite"></p>
       </form>
     </main>

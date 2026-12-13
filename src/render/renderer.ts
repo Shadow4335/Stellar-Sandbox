@@ -1,5 +1,6 @@
 import { compute, effect, frame, sampler, storage, target, texture } from "vgpu";
 import { blackbodyTable } from "../physics/blackbody";
+import { createGas, GRID, innerRadius } from "../sim/gas";
 import { temperatureProfile } from "../physics/disk";
 import { iscoRadius } from "../physics/kerr";
 import { createBake, DISK_OUTER } from "./bake";
@@ -24,6 +25,8 @@ const LEVELS = 5;
 /** Most samples taken along one pass through the disk. */
 const SAMPLES: Record<Quality, number> = { low: 7, medium: 14, high: 26 };
 const PEAK_KELVIN = 4600;
+/** Simulated time (in units of GM/c^3) per second on screen; matches FLOW in shade.wgsl. */
+const FLOW = 4;
 
 type Gpu = Parameters<typeof target>[0];
 type Output = ReturnType<typeof target>;
@@ -63,6 +66,12 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
   let profileSpin = -1;
   shade.set({ lattice, wrap, profile, colours });
 
+  const gas = createGas(gpu, settings.spin);
+  const stirring = { turbulence: 1, infall: 1 };
+  // Let orbital shear draw the first clumps into streaks before anyone sees them.
+  for (let i = 0; i < 80; i++) gas.step(2, stirring);
+  let lastTime: number | undefined;
+
   function rebuild() {
     const scale = SCALE[settings.quality] * (dragging ? Math.min(1, DRAG_SCALE / SCALE[settings.quality]) : 1);
     const size = [Math.max(2, Math.round(width * scale)), Math.max(2, Math.round(height * scale))] as const;
@@ -100,6 +109,14 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
       if (change.spin !== undefined && change.spin !== settings.spin) dirty = true;
       if (change.quality !== undefined && change.quality !== settings.quality) dirty = true;
       Object.assign(settings, change);
+      gas.setSpin(settings.spin);
+    },
+    stir(change: Partial<typeof stirring>) {
+      Object.assign(stirring, change);
+    },
+    /** Drops a knot of gas off to one side, clear of the controls, so it orbits into view. */
+    dropClump() {
+      gas.dropClump(8 + 5 * Math.random(), orbit.azimuth - 1.2 + (Math.random() - 0.5) * 0.6);
     },
     resize(w: number, h: number) {
       if (w === width && h === height) return;
@@ -111,8 +128,13 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
         rebuild();
         dirty = false;
       }
+      gas.step((time - (lastTime ?? time)) * FLOW, stirring);
+      lastTime = time;
       shade.set({
+        gas: gas.buffer,
         shade: {
+          gasMin: innerRadius(settings.spin),
+          gasMax: GRID.outer,
           time,
           spin: settings.spin,
           isco: iscoRadius(settings.spin),

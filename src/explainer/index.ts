@@ -33,6 +33,14 @@ const PAGE = `
       black hole, we count 10 g of stretch as fatal. Bigger holes are gentler at the edge.</p>
     <div id="spaghetti"></div></section>
 
+  <section><h2>Hot gas, coloured light</h2>
+    <p>Gas in the disk rubs against itself as it spirals in, and heats up. It is hottest a little outside
+      the inner edge and cooler further out, so its colour runs from near white to deep orange. A real disk
+      around a black hole this size would be far hotter and shine mostly in ultraviolet; the simulation,
+      like the film, turns the temperature down to about 4,600 K.</p>
+    <p>In the simulation tab the gas is alive. Inner rings lap outer ones, which smears any clump into a
+      spiral streak. Press "Drop a clump" and watch it happen.</p></section>
+
   <section><h2>What the film changed</h2>
     <p>Gas in the disk moves at about half the speed of light. The side coming toward you should look
       bluer and far brighter, the side leaving redder and dimmer. The filmmakers found that lopsided image
@@ -44,10 +52,14 @@ const PAGE = `
 
   <section><h2>What this simulation simplifies</h2>
     <ul>
-      <li>The light paths follow the equations for a spinning (Kerr) black hole, solved numerically.</li>
-      <li>The disk is infinitely thin, and its texture and colours are painted, not computed from gas physics.</li>
-      <li>The camera is treated as standing in flat space, a small error at its distance.</li>
-      <li>Starlight is bent but not colour-shifted, and there is no lens flare.</li>
+      <li>The light paths follow the equations for a spinning (Kerr) black hole, solved numerically,
+        as seen by an observer hovering with no angular momentum.</li>
+      <li>The gas is a simple transport model: orbiting, drifting inward and stirred. It is not a
+        magnetohydrodynamic simulation, which is what research on real disks uses.</li>
+      <li>The disk's temperature is turned far down, and its fine texture is painted on.</li>
+      <li>Light is followed exactly up to the disk, then treated as straight while it crosses the thin layer.</li>
+      <li>"As filmed" also keeps the outer disk warm, because the film gave its disk one temperature.</li>
+      <li>There is no lens flare, and the gas's light takes no time to travel.</li>
       <li>Spin stops at 0.999.</li>
     </ul></section>
 

@@ -150,7 +150,7 @@ fn drop(@builtin(global_invocation_id) id: vec3u) {
   let phi = (f32(j) + 0.5) / f32(NPHI) * TAU;
   let at = params.clump.x * vec2f(cos(params.clump.y), sin(params.clump.y));
   let away = distance(r * vec2f(cos(phi), sin(phi)), at);
-  let blob = 3.0 * exp(-away * away / 0.72);
+  let blob = 4.0 * exp(-away * away / 2.5);
   var cell = src[index(i, j)];
   let density = min(cell.x + blob, DENSEST);
   cell.y = min(cell.y + (density - cell.x), density);

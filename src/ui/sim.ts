@@ -35,8 +35,17 @@ export async function mountSim(root: HTMLElement): Promise<Sim> {
     return idle;
   }
 
-  const screen = surface(gpu, canvas, { dpr: [1, 1.5] });
-  const renderer = createRenderer(gpu, screen, { look: "film", spin: 0.6, quality: "high" });
+  let screen: ReturnType<typeof surface>;
+  let renderer: ReturnType<typeof createRenderer>;
+  try {
+    screen = surface(gpu, canvas, { dpr: [1, 1.5] });
+    renderer = createRenderer(gpu, screen, { look: "film", spin: 0.6, quality: "high" });
+  } catch (error) {
+    console.error(error);
+    form.hidden = true;
+    showMessage("This graphics card could not set up the simulation. The explainer tab works without it.");
+    return idle;
+  }
   screen.onResize(({ width, height }) => renderer.resize(width, height));
 
   let orbit: Orbit = clampOrbit(defaultOrbit);
@@ -97,20 +106,32 @@ export async function mountSim(root: HTMLElement): Promise<Sim> {
     const look = data.get("look") as Look;
     const spin = Number(data.get("spin"));
     renderer.update({ look, spin, quality: data.get("quality") as Quality });
+    renderer.stir({ turbulence: Number(data.get("turbulence")), infall: Number(data.get("infall")) });
     form.querySelector<HTMLOutputElement>("[name=spinValue]")!.value = spin.toFixed(3);
     caption.textContent = CAPTIONS[look];
   };
   form.addEventListener("input", sync);
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const pause = form.querySelector<HTMLButtonElement>("#pause")!;
+  let paused = still.matches;
+  const showPaused = () => {
+    pause.textContent = paused ? "Play" : "Pause";
+  };
+  pause.addEventListener("click", () => {
+    paused = !paused;
+    showPaused();
+  });
+  showPaused();
+  form.querySelector("#drop")!.addEventListener("click", () => renderer.dropClump());
   form.querySelector("#reset")!.addEventListener("click", () => move(clampOrbit(defaultOrbit)));
   sync();
 
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   let running = false;
   let handle = 0;
   let time = 5;
   let last = 0;
   const tick = (now: number) => {
-    if (!still.matches) time += Math.min((now - last) / 1000, 0.1);
+    if (!paused) time += Math.min((now - last) / 1000, 0.1);
     last = now;
     renderer.frame(time);
     handle = requestAnimationFrame(tick);

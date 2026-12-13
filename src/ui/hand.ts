@@ -72,7 +72,27 @@ export function mountHandControl(root: HTMLElement, actions: HandActions) {
         context.fill();
       });
     }
+    // Rings show which pinches are being acted on; a line joins the two that zoom.
+    if (state.mode === "idle") return;
+    const aspect = video.videoWidth / video.videoHeight;
+    context.strokeStyle = "#ffcf8a";
+    context.lineWidth = 5;
+    context.beginPath();
+    state.pinched.forEach((p, i) => {
+      // Gesture points are mirrored, in frame heights; the canvas is mirrored by CSS.
+      const x = (1 - p.x / aspect) * overlay.width, y = p.y * overlay.height;
+      if (i > 0) context.lineTo(x, y);
+      context.moveTo(x + 26, y);
+      context.arc(x, y, 26, 0, 2 * Math.PI);
+      context.moveTo(x, y);
+    });
+    context.stroke();
   }
+
+  // No gesture can reach a hidden page, so there is no reason to leave the camera running.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && on) fail("Hand control turned off while the page was hidden.");
+  });
 
   return {
     stop: off,
@@ -82,7 +102,7 @@ export function mountHandControl(root: HTMLElement, actions: HandActions) {
       try {
         const hands = control.read(now);
         if (!hands) return;
-        const out = readHands(state, hands, video.videoWidth / video.videoHeight);
+        const out = readHands(state, hands, video.videoWidth / video.videoHeight, now);
         state = out.state;
         if (out.dx || out.dy) actions.drag(out.dx, out.dy);
         if (out.zoom !== 1) actions.zoom(out.zoom);

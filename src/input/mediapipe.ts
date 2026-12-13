@@ -12,6 +12,10 @@ export async function loadDetector(): Promise<HandDetector> {
     baseOptions: { modelAssetPath: "/mediapipe/hand_landmarker.task", delegate: "GPU" },
     runningMode: "VIDEO",
     numHands: 2,
+    // Above the 0.5 default, to report fewer hands that are not there.
+    minHandDetectionConfidence: 0.6,
+    minHandPresenceConfidence: 0.6,
+    minTrackingConfidence: 0.6,
   });
   return {
     detect: (video, timestampMs) => landmarker.detectForVideo(video, timestampMs).landmarks,

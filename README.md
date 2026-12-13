@@ -20,7 +20,8 @@ without WebGPU.
 - **Spin** runs from 0 to 0.999 and opens at 0.6, the value used for the film's pictures.
 - **Pause**, **Turbulence**, **Infall** and **Drop a clump** steer the gas.
 - **Hand control** uses the camera: pinch thumb to index and move to pan and tilt; pinch with both
-  hands and spread them to zoom. Tracking runs in the browser and sends nothing out. Keep
+  hands and spread them to zoom. Rings on the preview mark the pinches being acted on. The camera
+  turns off when the page is hidden. Tracking runs in the browser and sends nothing out. Keep
   `@mediapipe/tasks-vision` at 0.10.35: 1.4.0 posts usage logs to Google.
 - Drawing is capped at 60 fps, and stops while the gas is paused and the view is still.
 - **Quality** sets the render resolution. Dragging always renders at reduced resolution.

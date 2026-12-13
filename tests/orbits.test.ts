@@ -1,0 +1,49 @@
+import { describe, expect, test } from "vitest";
+import { BODIES, body } from "../src/solar/bodies";
+import { layout, mapDistance, planetPosition, solveKepler } from "../src/solar/orbits";
+
+const gap = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+describe("orbits", () => {
+  test.each([0, 0.2, 0.9])("Kepler's equation is solved at e = %f", (e) => {
+    for (const M of [-3, -1, 0.1, 2, 3.1]) {
+      const E = solveKepler(M, e);
+      expect(E - e * Math.sin(E)).toBeCloseTo(M, 10);
+    }
+  });
+
+  // Heliocentric ecliptic positions on 2000-01-01 12:00, in AU.
+  test.each([
+    ["Earth", [-0.1771, 0.9672, 0], 0.005],
+    ["Mars", [1.3907, -0.0134, -0.0345], 0.01],
+    ["Jupiter", [4.0012, 2.9382, -0.1018], 0.03],
+  ])("%s is where it was at J2000", (name, known, tolerance) => {
+    expect(gap(planetPosition(body(name), 0), known)).toBeLessThan(tolerance);
+  });
+
+  test.each([0, 0.5, 1])("distance keeps its order at scale mix %f", (mix) => {
+    const mapped = [0.1, 0.39, 0.72, 1, 1.5, 5.2, 9.5, 19, 30].map((au) => mapDistance(au, mix));
+    for (let i = 1; i < mapped.length; i++) expect(mapped[i]).toBeGreaterThan(mapped[i - 1]);
+  });
+
+  test("real scale uses true distances and radii", () => {
+    const earth = layout(0, 1).find((p) => p.body.name === "Earth")!;
+    expect(Math.hypot(...earth.center)).toBeCloseTo(0.9833, 3);
+    expect(earth.radius).toBeCloseTo(6371 / 149_597_870.7, 8);
+  });
+
+  test.each([0, 0.5, 1])("moons stay outside their parent and its rings at mix %f", (mix) => {
+    for (const days of [0, 3.3, 100, 9000]) {
+      const placed = layout(days, mix);
+      for (const moon of placed.filter((p) => p.body.kind === "moon")) {
+        const parent = placed.find((p) => p.body.name === moon.body.parent)!;
+        const edge = parent.radius * (parent.body.rings?.outer ?? 1);
+        expect(gap(moon.center, parent.center)).toBeGreaterThan(edge + moon.radius);
+      }
+    }
+  });
+
+  test("has the Sun, eight planets and seven moons", () => {
+    expect(["star", "planet", "moon"].map((k) => BODIES.filter((b) => b.kind === k).length)).toEqual([1, 8, 7]);
+  });
+});

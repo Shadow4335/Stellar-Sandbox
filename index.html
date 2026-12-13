@@ -13,6 +13,7 @@
       <nav role="tablist" aria-label="Views">
         <button role="tab" id="tab-sim" aria-controls="sim" aria-selected="true">Simulation</button>
         <button role="tab" id="tab-explainer" aria-controls="explainer" aria-selected="false">Explainer</button>
+        <button role="tab" id="tab-solar" aria-controls="solar" aria-selected="false">Solar System</button>
       </nav>
     </header>
 
@@ -50,6 +51,30 @@
     </main>
 
     <main id="explainer" role="tabpanel" aria-labelledby="tab-explainer" hidden></main>
+
+    <main id="solar" role="tabpanel" aria-labelledby="tab-solar" hidden>
+      <canvas tabindex="0" aria-label="Solar system view. Click a body for facts. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
+      <div class="labels" aria-hidden="true"></div>
+      <p class="message" role="alert" hidden></p>
+      <aside class="facts" aria-live="polite" hidden></aside>
+      <figure id="hand-view" hidden>
+        <div><video muted playsinline></video><canvas></canvas></div>
+        <figcaption aria-live="polite"></figcaption>
+      </figure>
+      <form class="controls" onsubmit="return false">
+        <fieldset class="segmented">
+          <legend class="sr-only">Scale</legend>
+          <label><input type="radio" name="scale" value="visible" checked /><span>Visible</span></label>
+          <label><input type="radio" name="scale" value="real" /><span>Real</span></label>
+        </fieldset>
+        <label class="field">Speed <input type="range" name="speed" min="-2" max="2.5" step="0.05" value="0.7" />
+          <output name="speedValue"></output></label>
+        <button type="button" id="solar-pause">Pause</button>
+        <span class="pair"><button type="button" id="solar-reset">Reset view</button>
+          <button type="button" id="hand" aria-pressed="false">Hand control</button></span>
+        <p class="caption"></p>
+      </form>
+    </main>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

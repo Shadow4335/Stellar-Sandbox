@@ -1,4 +1,4 @@
-import { init, surface } from "vgpu";
+import { surface, type init } from "vgpu";
 import { clampOrbit, defaultOrbit, orbitByDrag, zoomBy, type Orbit } from "../render/camera";
 import { createRenderer, type Look, type Quality } from "../render/renderer";
 import { mountHandControl } from "./hand";
@@ -19,17 +19,15 @@ function showMessage(text: string) {
   message.hidden = false;
 }
 
-export async function mountSim(root: HTMLElement): Promise<Sim> {
+type Gpu = Awaited<ReturnType<typeof init>>;
+
+export function mountSim(root: HTMLElement, gpu: Gpu | null): Sim {
   const canvas = root.querySelector("canvas")!;
   const form = root.querySelector("form")!;
   const caption = root.querySelector("#caption")!;
   const idle: Sim = { setActive() {} };
 
-  let gpu: Awaited<ReturnType<typeof init>>;
-  try {
-    gpu = await init();
-  } catch (error) {
-    console.error(error);
+  if (!gpu) {
     form.hidden = true;
     showMessage(
       "This simulation needs WebGPU. Open it in a current version of Chrome or Edge. The explainer tab works without it.",

@@ -25,6 +25,14 @@ without WebGPU.
 - Drawing is capped at 60 fps, and stops while the gas is paused and the view is still.
 - **Quality** sets the render resolution. Dragging always renders at reduced resolution.
 
+## Solar System tab
+
+The Sun, eight planets and seven large moons on their Keplerian orbits (JPL J2000 elements), starting
+from today. **Visible** scale squeezes distances (square root of AU) and enlarges bodies; **Real** shows
+true distances and sizes, with a dot and label for anything too small to see. Click a body for facts from
+NASA's fact sheets. Speed, pause, reset and hand control sit underneath. Surfaces are procedural, moon
+orbits are approximate, and the Sun casts no eclipses.
+
 ## How it works
 
 `src/physics/` holds the tested CPU versions: Kerr light rays in Cartesian Kerr-Schild coordinates, the

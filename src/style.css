@@ -31,22 +31,22 @@ h1 { margin: 0; font-size: 26px; font-weight: 500; letter-spacing: 0.04em; }
 nav button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--dim); }
 nav button[aria-selected="true"] { color: var(--ivory); border-bottom-color: var(--gold); }
 
-#sim { position: fixed; inset: 0; }
-canvas.stage, #sim canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
-#sim canvas:active { cursor: grabbing; }
+#sim, #solar { position: fixed; inset: 0; }
+canvas.stage, :is(#sim, #solar) canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#sim canvas:active, #solar canvas:active { cursor: grabbing; }
 #hand-view {
   position: absolute; top: 76px; right: 24px; width: 220px; margin: 0; pointer-events: none;
   background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
 }
 #hand-view div { position: relative; aspect-ratio: 4 / 3; transform: scaleX(-1); }
-#hand-view video, #sim #hand-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#hand-view video, #sim #hand-view canvas, #solar #hand-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #hand-view video { object-fit: cover; }
 #hand-view canvas { object-fit: cover; }
 #hand-view figcaption { padding: 4px 10px; text-align: center; color: var(--gold); }
 #hand-view.failed div { display: none; }
-#message { position: absolute; inset: 40% 24px auto; text-align: center; color: var(--gold); }
+#message, .message { position: absolute; inset: 40% 24px auto; text-align: center; color: var(--gold); }
 
-#controls {
+#controls, .controls {
   position: absolute; inset: auto 0 0 0; display: flex; flex-wrap: wrap; justify-content: center;
   align-items: center; gap: 12px 28px; padding: 32px 24px 16px; background: linear-gradient(#0000, #000d);
 }
@@ -59,15 +59,31 @@ canvas.stage, #sim canvas { width: 100%; height: 100%; display: block; touch-act
 .group { display: flex; flex-basis: 100%; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 28px; }
 .pair { display: flex; gap: 10px; }
 output { min-width: 4ch; font-variant-numeric: tabular-nums; color: var(--gold); }
-#caption { flex-basis: 100%; margin: 0; text-align: center; color: var(--dim); font-family: var(--reading); }
+#caption, .caption { flex-basis: 100%; margin: 0; text-align: center; color: var(--dim); font-family: var(--reading); }
 
 @media (max-width: 560px) {
   header { padding: 10px 14px; }
   #hand-view { top: 66px; right: 10px; width: 130px; font-size: 13px; }
-  #controls { gap: 8px 14px; padding: 24px 10px 10px; font-size: 14px; }
+  #controls, .controls { gap: 8px 14px; padding: 24px 10px 10px; font-size: 14px; }
   .group { gap: 8px 14px; }
   .group input[type="range"] { width: 90px; }
 }
+
+.labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.labels span {
+  position: absolute; left: 0; top: 0; font-size: 12px; color: var(--dim); white-space: nowrap;
+  text-shadow: 0 0 4px #000;
+}
+.facts {
+  position: absolute; top: 76px; left: 24px; width: min(300px, calc(100vw - 48px)); padding: 14px 18px;
+  background: #0d0c10e6; border: 1px solid var(--line); border-radius: 6px; max-height: 55vh; overflow: auto;
+}
+.facts h2 { font-size: 22px; margin: 0 0 8px; }
+.facts dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
+.facts dt { font-size: 14px; margin: 0; color: var(--dim); }
+.facts dd { margin: 0; color: var(--ivory); }
+.facts button { float: right; padding: 2px 10px; }
+@media (max-width: 560px) { .facts { top: 60px; left: 10px; max-height: 30vh; font-size: 13px; } }
 
 #explainer { min-height: 100vh; padding: 96px 20px 80px; font: 18px/1.65 var(--reading); }
 article { max-width: 66ch; margin: 0 auto; }

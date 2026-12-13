@@ -1,0 +1,133 @@
+import { init, surface } from "vgpu";
+import { clampOrbit, defaultOrbit, orbitByDrag, zoomBy, type Orbit } from "../render/camera";
+import { createRenderer, type Look, type Quality } from "../render/renderer";
+
+const CAPTIONS: Record<Look, string> = {
+  film: "As filmed: the disk looks the same on both sides, because the film left out what its motion does to light.",
+  physics: "With physics: gas rushing toward you looks brighter and bluer, gas moving away looks dim and red.",
+};
+
+export interface Sim {
+  setActive(active: boolean): void;
+}
+
+function showMessage(text: string) {
+  const message = document.querySelector<HTMLElement>("#message")!;
+  message.textContent = text;
+  message.hidden = false;
+}
+
+export async function mountSim(root: HTMLElement): Promise<Sim> {
+  const canvas = root.querySelector("canvas")!;
+  const form = root.querySelector("form")!;
+  const caption = root.querySelector("#caption")!;
+  const idle: Sim = { setActive() {} };
+
+  let gpu: Awaited<ReturnType<typeof init>>;
+  try {
+    gpu = await init();
+  } catch (error) {
+    console.error(error);
+    form.hidden = true;
+    showMessage(
+      "This simulation needs WebGPU. Open it in a current version of Chrome or Edge. The explainer tab works without it.",
+    );
+    return idle;
+  }
+
+  const screen = surface(gpu, canvas, { dpr: [1, 1.5] });
+  const renderer = createRenderer(gpu, screen, { look: "film", spin: 0.6, quality: "high" });
+  screen.onResize(({ width, height }) => renderer.resize(width, height));
+
+  let orbit: Orbit = clampOrbit(defaultOrbit);
+  let settle = 0;
+  const move = (next: Orbit) => {
+    orbit = next;
+    renderer.setOrbit(orbit, true);
+    window.clearTimeout(settle);
+    // Rebake at full resolution once the view stops moving.
+    settle = window.setTimeout(() => renderer.setOrbit(orbit, false), 180);
+  };
+
+  const pointers = new Map<number, { x: number; y: number }>();
+  const spread = () => {
+    const [a, b] = [...pointers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    const last = pointers.get(e.pointerId);
+    if (!last) return;
+    const before = pointers.size === 2 ? spread() : 0;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) move(orbitByDrag(orbit, e.clientX - last.x, e.clientY - last.y));
+    else if (pointers.size === 2 && before > 0) move(zoomBy(orbit, before / Math.max(spread(), 1)));
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
+    canvas.addEventListener(type, (e) => pointers.delete(e.pointerId));
+  }
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      e.preventDefault();
+      move(zoomBy(orbit, Math.exp(e.deltaY * 0.001)));
+    },
+    { passive: false },
+  );
+  canvas.addEventListener("keydown", (e) => {
+    const keys: Record<string, () => Orbit> = {
+      ArrowLeft: () => orbitByDrag(orbit, -20, 0),
+      ArrowRight: () => orbitByDrag(orbit, 20, 0),
+      ArrowUp: () => orbitByDrag(orbit, 0, -20),
+      ArrowDown: () => orbitByDrag(orbit, 0, 20),
+      "+": () => zoomBy(orbit, 0.92),
+      "=": () => zoomBy(orbit, 0.92),
+      "-": () => zoomBy(orbit, 1.08),
+    };
+    if (!keys[e.key]) return;
+    e.preventDefault();
+    move(keys[e.key]());
+  });
+
+  const sync = () => {
+    const data = new FormData(form);
+    const look = data.get("look") as Look;
+    const spin = Number(data.get("spin"));
+    renderer.update({ look, spin, quality: data.get("quality") as Quality });
+    form.querySelector<HTMLOutputElement>("[name=spinValue]")!.value = spin.toFixed(3);
+    caption.textContent = CAPTIONS[look];
+  };
+  form.addEventListener("input", sync);
+  form.querySelector("#reset")!.addEventListener("click", () => move(clampOrbit(defaultOrbit)));
+  sync();
+
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let running = false;
+  let handle = 0;
+  let time = 5;
+  let last = 0;
+  const tick = (now: number) => {
+    if (!still.matches) time += Math.min((now - last) / 1000, 0.1);
+    last = now;
+    renderer.frame(time);
+    handle = requestAnimationFrame(tick);
+  };
+  const setActive = (active: boolean) => {
+    if (active === running) return;
+    running = active;
+    if (!active) return cancelAnimationFrame(handle);
+    last = performance.now();
+    handle = requestAnimationFrame(tick);
+  };
+
+  void gpu.lost.then(() => {
+    setActive(false);
+    running = true; // keep tab switches from restarting a dead renderer
+    showMessage("The graphics device was lost. Reload the page to start again.");
+  });
+
+  return { setActive };
+}

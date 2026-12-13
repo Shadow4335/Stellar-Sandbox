@@ -1,0 +1,27 @@
+{
+  "name": "gargantua",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "preview": "vite preview"
+  },
+  "description": "",
+  "dependencies": {
+    "@vgpu/wgsl": "^0.6.0",
+    "vgpu": "^0.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pngjs": "^6.0.5",
+    "@webgpu/types": "^0.1.74",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-node": "^6.0.0",
+    "vitest": "^4.1.12"
+  },
+  "private": true,
+  "type": "module"
+}

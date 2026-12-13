@@ -63,7 +63,7 @@ export function mountHandControl(root: HTMLElement, actions: HandActions) {
   function draw(hands: Hand[]) {
     if (overlay.width !== video.videoWidth) [overlay.width, overlay.height] = [video.videoWidth, video.videoHeight];
     context.clearRect(0, 0, overlay.width, overlay.height);
-    context.fillStyle = state.mode === "idle" ? "#f3e9da" : "#ffcf8a";
+    context.fillStyle = state.mode === "idle" ? "#f5f3ef" : "#ff8a4c";
     for (const hand of hands) {
       hand.forEach((point, i) => {
         context.beginPath();
@@ -75,7 +75,7 @@ export function mountHandControl(root: HTMLElement, actions: HandActions) {
     // Rings show which pinches are being acted on; a line joins the two that zoom.
     if (state.mode === "idle") return;
     const aspect = video.videoWidth / video.videoHeight;
-    context.strokeStyle = "#ffcf8a";
+    context.strokeStyle = "#ff8a4c";
     context.lineWidth = 5;
     context.beginPath();
     state.pinched.forEach((p, i) => {

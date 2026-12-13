@@ -11,13 +11,13 @@ export function mountAnatomy(root: HTMLElement) {
   // Side view, spin axis vertical. Radii are schematic, not to scale.
   root.innerHTML = `
     <svg viewBox="-200 -110 400 220" role="img" aria-label="Schematic cross-section of a spinning black hole">
-      <g data-part="disk"><path d="M-190 0H-112M112 0H190" stroke="#c8661f" stroke-width="12" /></g>
-      <g data-part="isco"><path d="M-112 -16V16M112 -16V16" stroke="#ffcf8a" stroke-width="4" /></g>
-      <g data-part="photon"><circle r="84" fill="none" stroke="#f3e9da" stroke-width="3" stroke-dasharray="2 7" /></g>
-      <g data-part="ergo"><ellipse rx="66" ry="44" fill="#1c2a4a" stroke="#9fc2ff" stroke-width="1.5" /></g>
-      <g data-part="horizon"><circle r="44" fill="#000" stroke="#f3e9da" stroke-width="2" /></g>
-      <g data-part="singularity"><ellipse rx="16" ry="4" fill="none" stroke="#e8633a" stroke-width="3" /></g>
-      <path d="M0 -104V-92M-5 -98L0 -106L5 -98" stroke="#a2a8b8" fill="none" />
+      <g data-part="disk"><path d="M-190 0H-112M112 0H190" stroke="#ff8a4c" stroke-width="12" /></g>
+      <g data-part="isco"><path d="M-112 -16V16M112 -16V16" stroke="#ffb072" stroke-width="4" /></g>
+      <g data-part="photon"><circle r="84" fill="none" stroke="#f5f3ef" stroke-width="3" stroke-dasharray="2 7" /></g>
+      <g data-part="ergo"><ellipse rx="66" ry="44" fill="#17343a" stroke="#8fd0cb" stroke-width="1.5" /></g>
+      <g data-part="horizon"><circle r="44" fill="#000" stroke="#f5f3ef" stroke-width="2" /></g>
+      <g data-part="singularity"><ellipse rx="16" ry="4" fill="none" stroke="#e8442c" stroke-width="3" /></g>
+      <path d="M0 -104V-92M-5 -98L0 -106L5 -98" stroke="#9aa5ae" fill="none" />
     </svg>
     <div class="row">${PARTS.map((p) => `<button type="button" data-select="${p.id}">${p.name}</button>`).join("")}</div>
     <p class="verdict" aria-live="polite"></p>`;

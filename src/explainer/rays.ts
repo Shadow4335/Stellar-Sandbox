@@ -86,11 +86,11 @@ export function mountRays(root: HTMLElement) {
       fan = Array.from({ length: 17 }, (_, i) => launch((i - 8) * 1.5 + 0.01, a));
     }
     for (const r of fan) stroke(r, "rgba(162,168,184,0.28)", 1);
-    stroke(ray, ray.outcome === "captured" ? "#e8633a" : "#ffcf8a", 2.5);
+    stroke(ray, ray.outcome === "captured" ? "#e8442c" : "#ff8a4c", 2.5);
 
     const horizon = Math.hypot(horizonRadius(a), a) * scale;
     ctx.fillStyle = "#000";
-    ctx.strokeStyle = "#f3e9da";
+    ctx.strokeStyle = "#f5f3ef";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(0, 0, horizon, 0, 2 * Math.PI);

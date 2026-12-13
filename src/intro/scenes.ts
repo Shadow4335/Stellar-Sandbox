@@ -7,7 +7,7 @@ export const HOLE = 0.3; // radius of the black hole's shadow
 
 export interface Dot { x: number; y: number; size: number; alpha: number; tint: number }
 /** Colours the tints stand for. */
-export const TINTS = ["#f7efe8", "#f0d3bc", "#c49a8c", "#b8c3e6", "#ffc56b", "#ff8a4c"];
+export const TINTS = ["#f5f3ef", "#ffb072", "#e8442c", "#8fd0cb", "#ff8a4c", "#d93a2b"];
 
 const TAU = Math.PI * 2;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));

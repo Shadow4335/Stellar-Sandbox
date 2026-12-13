@@ -65,10 +65,11 @@ export function mountIntro(root: HTMLElement, enter: (view: "sim" | "solar") => 
     frame = requestAnimationFrame(draw);
     const t = (now - start) / 1000;
     const w = canvas.width, h = canvas.height, scale = unit(), px = w / canvas.clientWidth;
-    // Painting a thin veil rather than clearing leaves a trail behind everything that moves.
-    context.globalCompositeOperation = "source-over";
+    // Rubbing out only part of the last frame leaves a trail behind everything that moves, and keeps the
+    // canvas see-through so that the poster shows behind it.
+    context.globalCompositeOperation = "destination-out";
     context.globalAlpha = leaving ? 0.12 : 0.38;
-    context.fillStyle = "#07070c";
+    context.fillStyle = "#000";
     context.fillRect(0, 0, w, h);
     context.globalCompositeOperation = "lighter";
 
@@ -78,12 +79,12 @@ export function mountIntro(root: HTMLElement, enter: (view: "sim" | "solar") => 
     const cx = w / 2 + Math.sin(t * 71) * shake, cy = h / 2 + Math.cos(t * 53) * shake;
     if (!arrived && jolt > 0.02) {
       const glow = context.createRadialGradient(cx, cy, 0, cx, cy, scale * (0.3 + (1 - jolt) * 2.4));
-      glow.addColorStop(0, `rgba(255, 236, 214, ${jolt * 0.5})`);
-      glow.addColorStop(1, "rgba(255, 236, 214, 0)");
+      glow.addColorStop(0, `rgba(255, 176, 114, ${jolt * 0.55})`);
+      glow.addColorStop(1, "rgba(232, 68, 44, 0)");
       context.globalAlpha = 1;
       context.fillStyle = glow;
       context.fillRect(0, 0, w, h);
-      context.strokeStyle = "#f0d3bc";
+      context.strokeStyle = "#f5f3ef";
       context.lineWidth = 2 * px;
       context.globalAlpha = jolt * 0.8;
       context.beginPath();
@@ -180,6 +181,9 @@ export function mountIntro(root: HTMLElement, enter: (view: "sim" | "solar") => 
     }, still ? 0 : 1100);
   };
 
+  const now = new Date();
+  root.querySelector("[data-date]")!.textContent = now.toLocaleDateString("en-GB").replaceAll("/", ".");
+  root.querySelector("[data-time]")!.textContent = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   for (const element of behind) element.inert = true;
   root.classList.add("gate");
   root.querySelector(".begin")!.addEventListener("click", () => begin(true));

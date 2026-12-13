@@ -13,6 +13,15 @@ export function dress() {
   document.addEventListener("click", () => requestAnimationFrame(fillAll));
   fillAll();
 
+  // Either dock folds down to a single tab, to leave the whole view to the sky.
+  for (const fold of document.querySelectorAll<HTMLButtonElement>(".fold")) {
+    fold.addEventListener("click", () => {
+      const open = !fold.form!.classList.toggle("folded");
+      fold.setAttribute("aria-expanded", String(open));
+      fold.textContent = open ? "Hide controls" : "Show controls";
+    });
+  }
+
   // On a phone the dock shows only its main buttons until asked for more.
   const more = document.querySelector<HTMLButtonElement>("#controls .more")!;
   more.addEventListener("click", () => {

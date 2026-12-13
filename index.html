@@ -73,22 +73,27 @@
         <figcaption aria-live="polite"></figcaption>
       </figure>
       <form id="controls" class="sweep" onsubmit="return false">
+        <button type="button" class="fold" aria-expanded="true">Hide controls</button>
         <fieldset class="segmented">
           <legend class="sr-only">Look</legend>
           <label><input type="radio" name="look" value="film" checked /><span>As filmed</span></label>
           <label><input type="radio" name="look" value="physics" /><span>With physics</span></label>
         </fieldset>
-        <label class="field">Spin <input type="range" name="spin" min="0" max="0.999" step="0.001" value="0.6" />
-          <output name="spinValue">0.600</output></label>
-        <span class="pair"><button type="button" id="reset" title="Reset view">Reset view</button>
-          <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button></span>
-        <div class="group">
-          <button type="button" id="pause">Pause</button>
+        <div class="group dials">
+          <label class="field">Spin <input type="range" name="spin" min="0" max="0.999" step="0.001" value="0.6" />
+            <output name="spinValue">0.600</output></label>
           <label class="field">Turbulence <input type="range" name="turbulence" min="0" max="2" step="0.05" value="1" /></label>
           <label class="field">Infall <input type="range" name="infall" min="0" max="3" step="0.05" value="1" /></label>
+        </div>
+        <span class="pair">
+          <button type="button" id="pause">Pause</button>
+          <button type="button" id="reset" title="Reset view">Reset view</button>
+          <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button>
+        </span>
+        <span class="launch">
           <button type="button" id="drop">Drop a clump</button>
           <button type="button" class="more" aria-expanded="false">More</button>
-        </div>
+        </span>
         <p id="caption" aria-live="polite"></p>
       </form>
     </main>
@@ -103,6 +108,7 @@
         <figcaption aria-live="polite"></figcaption>
       </figure>
       <form class="controls sweep" onsubmit="return false">
+        <button type="button" class="fold" aria-expanded="true">Hide controls</button>
         <fieldset class="segmented">
           <legend class="sr-only">Scale</legend>
           <label><input type="radio" name="scale" value="visible" checked /><span>Visible</span></label>
@@ -110,9 +116,11 @@
         </fieldset>
         <label class="field">Speed <input type="range" name="speed" min="-2" max="2.5" step="0.05" value="-1" />
           <output name="speedValue"></output></label>
-        <button type="button" id="solar-pause">Pause</button>
-        <span class="pair"><button type="button" id="solar-reset" title="Reset view">Reset view</button>
-          <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button></span>
+        <span class="pair">
+          <button type="button" id="solar-pause">Pause</button>
+          <button type="button" id="solar-reset" title="Reset view">Reset view</button>
+          <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button>
+        </span>
         <p class="caption"></p>
       </form>
     </main>

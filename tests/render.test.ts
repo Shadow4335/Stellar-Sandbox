@@ -152,3 +152,25 @@ test("a dropped clump stands out as a bright knot", async () => {
   console.log("brighter pixels", brighter);
   expect(brighter).toBeGreaterThan(150);
 });
+
+test("a paused, still view is not redrawn, and any change redraws it", () => {
+  const renderer = createRenderer(gpu, target(gpu, { size: [W, H] }), { look: "film", spin: 0.6, quality: "high" });
+  expect(renderer.frame(5)).toBe(true);
+  expect(renderer.frame(5)).toBe(false);
+  expect(renderer.frame(5.1)).toBe(true);
+  expect(renderer.frame(5.1)).toBe(false);
+  const changes = [
+    () => renderer.setOrbit({ ...defaultOrbit, azimuth: 0.2 }, false),
+    () => renderer.update({ look: "physics" }),
+    () => renderer.update({ spin: 0.3 }),
+    () => renderer.update({ quality: "low" }),
+    () => renderer.resize(W / 2, H / 2),
+    () => renderer.dropClump(),
+    () => renderer.invalidate(),
+  ];
+  for (const change of changes) {
+    change();
+    expect(renderer.frame(5.1)).toBe(true);
+    expect(renderer.frame(5.1)).toBe(false);
+  }
+});

@@ -37,6 +37,8 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
   let dragging = false;
   let [width, height] = output.size;
   let dirty = true;
+  // Whether anything on screen has changed since the last draw, other than time passing.
+  let stale = true;
 
   const bake = createBake(gpu, [2, 2]);
   const scene = target(gpu, { size: [2, 2], format: "rgba16float" });
@@ -91,12 +93,14 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
       orbit = clampOrbit(next);
       dragging = isDragging;
       dirty = true;
+      stale = true;
     },
     update(change: Partial<Settings>) {
       if (change.spin !== undefined && change.spin !== settings.spin) dirty = true;
       if (change.quality !== undefined && change.quality !== settings.quality) dirty = true;
       Object.assign(settings, change);
       gas.setSpin(settings.spin);
+      stale = true;
     },
     stir(change: Partial<typeof stirring>) {
       Object.assign(stirring, change);
@@ -104,13 +108,22 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
     /** Drops a knot of gas off to one side, clear of the controls, so it orbits into view. */
     dropClump() {
       gas.dropClump(8 + 5 * Math.random(), orbit.azimuth - 1.2 + (Math.random() - 0.5) * 0.6);
+      stale = true;
     },
     resize(w: number, h: number) {
       if (w === width && h === height) return;
       [width, height] = [w, h];
       dirty = true;
+      stale = true;
     },
+    /** Forces the next frame to draw, for when the canvas may have lost its picture. */
+    invalidate() {
+      stale = true;
+    },
+    /** Draws if anything has changed. Returns whether it did. */
     frame(time: number) {
+      if (!stale && time === lastTime) return false;
+      stale = false;
       if (dirty) {
         rebuild();
         dirty = false;
@@ -136,6 +149,7 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
         levels.forEach((level, i) => f.pass(level, downs[i]));
         f.pass(output, composite);
       });
+      return true;
     },
   };
 }

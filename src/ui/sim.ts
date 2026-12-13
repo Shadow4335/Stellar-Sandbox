@@ -2,6 +2,7 @@ import { init, surface } from "vgpu";
 import { clampOrbit, defaultOrbit, orbitByDrag, zoomBy, type Orbit } from "../render/camera";
 import { createRenderer, type Look, type Quality } from "../render/renderer";
 import { mountHandControl } from "./hand";
+import { createPacer } from "./pacer";
 
 const CAPTIONS: Record<Look, string> = {
   film: "As filmed: the disk looks the same on both sides, because the film left out what its motion does to light.",
@@ -136,12 +137,14 @@ export async function mountSim(root: HTMLElement): Promise<Sim> {
   let handle = 0;
   let time = 5;
   let last = 0;
+  const pace = createPacer(60);
   const tick = (now: number) => {
+    handle = requestAnimationFrame(tick);
+    if (!pace(now)) return;
     if (!paused) time += Math.min((now - last) / 1000, 0.1);
     last = now;
     hands.update(now);
     renderer.frame(time);
-    handle = requestAnimationFrame(tick);
   };
   const setActive = (active: boolean) => {
     if (active === running) return;
@@ -151,8 +154,12 @@ export async function mountSim(root: HTMLElement): Promise<Sim> {
       return cancelAnimationFrame(handle);
     }
     last = performance.now();
+    renderer.invalidate();
     handle = requestAnimationFrame(tick);
   };
+
+  // Coming back to the tab is a good moment to repaint, even if the view is paused.
+  document.addEventListener("visibilitychange", () => renderer.invalidate());
 
   void gpu.lost.then(() => {
     setActive(false);

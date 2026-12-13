@@ -1,4 +1,5 @@
 import { init } from "vgpu";
+import { dress } from "./ui/dress";
 import { mountPill } from "./ui/pill";
 import { mountSim } from "./ui/sim";
 import { mountSolar } from "./ui/solar";
@@ -17,6 +18,8 @@ const views = gpu.then((device) => ({
 }));
 // The explainer needs no graphics device, so it is ready even where the simulation is not.
 const pill = mountPill(document.querySelector("#sim")!);
+// After the pill, so the explainer's sliders exist.
+dress();
 
 function show(name: View) {
   for (const tab of tabs) {

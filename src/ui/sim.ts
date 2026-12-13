@@ -116,6 +116,8 @@ export function mountSim(root: HTMLElement, gpu: Gpu | null): Sim {
     caption.textContent = CAPTIONS[look];
   };
   form.addEventListener("input", sync);
+  // The quality menu belongs to the form but sits in the header, so its events never reach the form.
+  (form.elements.namedItem("quality") as HTMLSelectElement).addEventListener("input", sync);
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   const pause = form.querySelector<HTMLButtonElement>("#pause")!;
   let paused = still.matches;

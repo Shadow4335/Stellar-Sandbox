@@ -25,6 +25,7 @@ export function mountPill(root: HTMLElement) {
     const next = question.cloneNode() as Element;
     next.textContent = QUESTIONS[index][1];
     pill.querySelector("[data-question]")!.replaceWith(next);
+    pill.querySelector("[data-count]")!.textContent = String(index + 1).padStart(2, "0");
   };
   ask();
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");

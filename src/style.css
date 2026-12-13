@@ -1,169 +1,409 @@
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/newsreader";
+@import "@fontsource-variable/newsreader/wght-italic.css";
 :root {
-  --space: #000;
-  --ivory: #f3e9da;
-  --dim: #a2a8b8;
-  --gold: #ffcf8a;
-  --ember: #c8661f;
-  --blue: #9fc2ff;
-  --line: #2b2a30;
-  --panel: #0d0c10;
-  --display: Futura, "Century Gothic", "Trebuchet MS", sans-serif;
-  --reading: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  --ground: #0d0e15; --ground-2: #0c0d15; --panel: #12131cd9; --raised: #181a24;
+  --line: #ffffff14; --line-2: #ffffff1a;
+  --ink: #eee7e0; --ink-2: #c9c2b6; --dim: #9398a9; --on-accent: #16151c;
+  /* Black hole accent */
+  --apricot: #f0d3bc; --clay: #c49a8c; --cream: #f7efe8; --peach: #e6bfa8; --rose: #d9ab9a;
+  /* Solar accent */
+  --peri: #b8c3e6; --peri-2: #9099c7; --frost: #eff1fa; --peri-glow: #a9b5de;
+  /* The accent in use; #solar swaps it */
+  --accent: var(--apricot); --accent-dark: var(--clay); --accent-light: var(--cream);
+  --display: "Space Grotesk Variable", "Avenir Next", "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --reading: "Newsreader Variable", "Iowan Old Style", Palatino, Georgia, serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --r-pill: 999px; --r-dock: 24px; --r-panel: 26px; --r-card: 18px;
+  /* Old names, still used by rules not yet restyled */
+  --space: var(--ground); --ivory: var(--ink); --gold: var(--apricot); --ember: var(--clay); --blue: var(--peri);
   color-scheme: dark;
 }
+#solar { --accent: var(--peri); --accent-dark: var(--peri-2); --accent-light: var(--frost); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--space); color: var(--ivory); font: 15px/1.5 var(--display); }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.5 var(--display); }
 button, select, input { font: inherit; color: inherit; }
 button, select {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 14px; cursor: pointer;
+  min-height: 44px; padding: 8px 18px; background: var(--raised); border: 1px solid var(--line);
+  border-radius: var(--r-pill); cursor: pointer;
+  transition: translate 0.3s var(--ease), scale 0.3s var(--ease), box-shadow 0.3s var(--ease), background-color 0.3s;
 }
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-input[type="range"] { accent-color: var(--ember); }
+button:hover, select:hover {
+  translate: 0 -1px;
+  box-shadow: 0 0 0 1px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+button:active { scale: 0.96; }
+:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Sliders: a thread that fills up to a ring. --fill is set by ui/dress.ts. */
+input[type="range"] {
+  --fill: 50%; appearance: none; height: 28px; margin: 0; background: none; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent-dark), var(--accent-light) var(--fill), var(--line-2) var(--fill));
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; background: var(--ground);
+  border: 2px solid var(--accent-light); box-shadow: 0 0 10px var(--accent);
+}
+input[type="range"]::-moz-range-track { height: 2px; background: var(--line-2); }
+input[type="range"]::-moz-range-progress { height: 2px; background: var(--accent); }
+input[type="range"]::-moz-range-thumb {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--ground); border: 2px solid var(--accent-light);
+}
+
+/* A thread of light that travels round the border of any glass surface. */
+@property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.sweep::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: conic-gradient(from var(--a), #ffffff10 0 62%, var(--accent-dark) 76%, var(--accent-light) 82%, #ffffff10 90%);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: sweep 7s linear infinite;
+}
+@keyframes sweep { to { --a: 360deg; } }
 
 header {
   position: fixed; inset: 0 0 auto 0; z-index: 2; display: flex; justify-content: space-between;
-  align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 24px;
-  background: linear-gradient(#000e, #0000);
+  align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 24px;
+  background: linear-gradient(#0a0a10f2, #0a0a1000);
 }
-h1 { margin: 0; font-size: 26px; font-weight: 500; letter-spacing: 0.04em; }
-nav button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--dim); }
-nav button[aria-selected="true"] { color: var(--ivory); border-bottom-color: var(--gold); }
+h1 {
+  display: flex; align-items: center; gap: 12px; margin: 0; font-size: 15px; font-weight: 500;
+  letter-spacing: 0.38em; text-transform: uppercase;
+}
+h1 .thin { font-weight: 300; color: var(--ink-2); }
+.mark {
+  position: relative; flex: none; width: 22px; height: 22px; margin-right: 2px; border-radius: 50%;
+  background: #000; border: 1.5px solid var(--apricot);
+}
+.mark::after {
+  content: ""; position: absolute; inset: -5px; border-radius: 50%; animation: orbit 10s linear infinite;
+  background: radial-gradient(circle at 50% 2px, var(--cream) 2px, #0000 2.5px);
+}
+@keyframes orbit { to { rotate: 1turn; } }
+@property --thumb-a { syntax: "<color>"; inherits: false; initial-value: #f7efe8; }
+@property --thumb-b { syntax: "<color>"; inherits: false; initial-value: #f0d3bc; }
+@property --thumb-c { syntax: "<color>"; inherits: false; initial-value: #d6b09e; }
+nav {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 244px; padding: 4px;
+  border-radius: var(--r-pill); background: var(--panel); backdrop-filter: blur(18px);
+}
+nav::after {
+  content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: inherit;
+  background: linear-gradient(135deg, var(--thumb-a), var(--thumb-b), var(--thumb-c));
+  transition: translate 0.6s cubic-bezier(0.3, 1.4, 0.5, 1), --thumb-a 0.6s, --thumb-b 0.6s, --thumb-c 0.6s;
+}
+nav:has(#tab-solar[aria-selected="true"]) {
+  --accent: var(--peri); --accent-dark: var(--peri-2); --accent-light: var(--frost);
+}
+nav:has(#tab-solar[aria-selected="true"])::after { translate: 100%; --thumb-a: #eff1fa; --thumb-b: #b8c3e6; --thumb-c: #9099c7; }
+nav button {
+  position: relative; z-index: 1; padding: 0; font-size: 13px; background: none; border: 0; color: var(--dim);
+}
+nav button:hover { translate: none; box-shadow: none; color: var(--ink); }
+nav button[aria-selected="true"] { color: var(--on-accent); }
+
+/* The black hole's quality setting, beside the tabs. It goes when there is nothing for it to change. */
+.quality {
+  display: flex; align-items: center; gap: 10px; margin-left: auto; color: var(--dim); font: 9px var(--mono);
+  letter-spacing: 0.24em; text-transform: uppercase;
+}
+.quality select { padding: 8px 12px; font: 13px var(--display); letter-spacing: 0; text-transform: none; color: var(--ink); }
+header:has(#tab-solar[aria-selected="true"]) .quality, body:has(#controls[hidden]) .quality { display: none; }
+.more { display: none; }
 
 #sim, #solar { position: fixed; inset: 0; }
 canvas.stage, :is(#sim, #solar) canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #sim canvas:active, #solar canvas:active { cursor: grabbing; }
+
+/* Camera preview */
 #hand-view {
-  position: absolute; top: 76px; right: 24px; width: 220px; margin: 0; pointer-events: none;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+  position: absolute; top: 76px; right: 24px; width: 220px; margin: 0; pointer-events: none; overflow: hidden;
+  background: var(--panel); backdrop-filter: blur(18px); border: 1px solid var(--line-2); border-radius: 20px;
 }
 #hand-view div { position: relative; aspect-ratio: 4 / 3; transform: scaleX(-1); }
+#hand-view div::after {
+  content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(#0000 0 3px, #0005 3px 4px);
+}
 #hand-view video, #sim #hand-view canvas, #solar #hand-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #hand-view video { object-fit: cover; }
 #hand-view canvas { object-fit: cover; }
-#hand-view figcaption { padding: 4px 10px; text-align: center; color: var(--gold); }
+#hand-view figcaption {
+  padding: 8px 10px; text-align: center; color: var(--accent); font: 10px/1.5 var(--mono);
+  letter-spacing: 0.22em; text-transform: uppercase;
+}
+#hand-view:not(.failed) figcaption::before { content: "◉ Tracking"; margin-right: 10px; color: var(--dim); }
 #hand-view.failed div { display: none; }
-#message, .message { position: absolute; inset: 40% 24px auto; text-align: center; color: var(--gold); }
+#hand-view.failed figcaption { font: 13px/1.5 var(--display); letter-spacing: 0; text-transform: none; }
+#message, .message { position: absolute; inset: 40% 24px auto; text-align: center; color: var(--accent); }
 
+/* Heads-up display on the black hole view */
+.hud { position: absolute; inset: 88px 28px 28px; pointer-events: none; }
+.hud i { position: absolute; width: 22px; height: 22px; border: 0 solid #f0d3bc55; }
+.hud i:nth-of-type(1) { top: 0; left: 0; border-width: 1px 0 0 1px; }
+.hud i:nth-of-type(2) { top: 0; right: 0; border-width: 1px 1px 0 0; }
+.hud i:nth-of-type(3) { bottom: 0; left: 0; border-width: 0 0 1px 1px; }
+.hud i:nth-of-type(4) { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
+.hud .ruler {
+  position: absolute; top: 0; left: 30%; right: 30%; height: 6px;
+  background: repeating-linear-gradient(90deg, #f0d3bc40 0 1px, #0000 1px 10px);
+}
+.hud .readout {
+  position: absolute; top: 12px; left: 0; right: 0; text-align: center; color: var(--dim);
+  font: 9px var(--mono); letter-spacing: 0.3em;
+}
+
+/* The dock */
 #controls, .controls {
-  position: absolute; inset: auto 0 0 0; display: flex; flex-wrap: wrap; justify-content: center;
-  align-items: center; gap: 12px 28px; padding: 32px 24px 16px; background: linear-gradient(#0000, #000d);
+  position: absolute; left: 16px; right: 16px; bottom: 16px; width: fit-content; max-width: calc(100% - 32px);
+  margin-inline: auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px;
+  padding: 10px 18px; border-radius: var(--r-dock); background: var(--panel); backdrop-filter: blur(18px);
 }
-.segmented { display: flex; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.segmented {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 4px; border: 0;
+  border-radius: var(--r-pill); background: #ffffff0a;
+}
+.segmented::after {
+  content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: var(--r-pill);
+  background: linear-gradient(135deg, var(--accent-light), var(--accent));
+  transition: translate 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.segmented:has(label:last-of-type input:checked)::after { translate: 100%; }
 .segmented input { position: absolute; opacity: 0; pointer-events: none; }
-.segmented span { display: block; padding: 6px 16px; cursor: pointer; }
-.segmented input:checked + span { background: var(--ivory); color: #000; }
-.segmented input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: -4px; }
-.field { display: flex; align-items: center; gap: 10px; }
-.group { display: flex; flex-basis: 100%; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 28px; }
+.segmented span {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: 0 14px; border-radius: var(--r-pill); white-space: nowrap; cursor: pointer; transition: color 0.3s;
+}
+.segmented input:checked + span { color: var(--on-accent); }
+.segmented input:focus-visible + span { outline: 1.5px solid var(--accent); outline-offset: -4px; }
+.field {
+  position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px;
+  min-width: 108px; color: var(--dim); font: 9px/1.6 var(--mono); letter-spacing: 0.24em; text-transform: uppercase;
+}
+.field input, .field select { grid-column: 1 / -1; }
+.field select { padding: 8px 12px; font: 13px var(--display); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.field output { grid-column: 2; grid-row: 1; }
+.field:has(input[type="range"])::after {
+  content: ""; grid-column: 1 / -1; height: 4px; background: repeating-linear-gradient(90deg, #ffffff26 0 1px, #0000 1px 12px);
+}
+#controls .field::before, .controls .field::before {
+  content: ""; position: absolute; left: -9px; top: 6px; bottom: 6px; width: 1px;
+  background: linear-gradient(#0000, #ffffff26, #0000);
+}
+#controls input[type="range"] { width: 110px; }
+.group { display: flex; flex-basis: 100%; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 16px; }
 .pair { display: flex; gap: 10px; }
-output { min-width: 4ch; font-variant-numeric: tabular-nums; color: var(--gold); }
-#caption, .caption { flex-basis: 100%; margin: 0; text-align: center; color: var(--dim); font-family: var(--reading); }
-
-@media (max-width: 560px) {
-  header { padding: 10px 12px; gap: 8px; }
-  h1 { font-size: 20px; }
-  nav button { padding: 6px 8px; }
-  #hand-view { top: 66px; right: 10px; width: 130px; font-size: 13px; }
-  #controls, .controls { gap: 8px 14px; padding: 24px 10px 10px; font-size: 14px; }
-  .group { gap: 8px 14px; }
-  .group input[type="range"] { width: 90px; }
+output { min-width: 4ch; text-align: right; font: 11px var(--mono); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; color: var(--accent); }
+/* Width 0 and min-width 100% keep a long sentence from widening the dock. */
+#caption, .caption {
+  flex-basis: 100%; width: 0; min-width: 100%; margin: 0; text-align: center; color: var(--ink-2);
+  font: italic 300 18px/1.45 var(--reading);
 }
 
+/* Reset and hand control become round icon buttons; their names stay for screen readers. */
+#reset, #solar-reset, #hand { position: relative; width: 44px; height: 44px; padding: 0; font-size: 0; }
+#reset::before, #solar-reset::before, #hand::before {
+  content: ""; position: absolute; inset: 11px; background: var(--ink); mask: var(--icon) center / contain no-repeat;
+}
+#reset, #solar-reset { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5'/%3E%3C/svg%3E"); }
+#hand { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 13V5.5a1.5 1.5 0 0 1 3 0V11V4a1.5 1.5 0 0 1 3 0v7V5.500a1.5 1.5 0 0 1 3 0V13.500c0 4.500-2.500 7.500-6 7.500-2.800 0-4.300-1.200-5.800-3.800L3.500 13.800c-.7-1.300.9-2.500 2-1.300L8 15'/%3E%3C/svg%3E"); }
+#hand[aria-pressed="true"] { background: radial-gradient(circle at 35% 30%, var(--accent-light), var(--accent)); }
+#hand[aria-pressed="true"]::before { background: var(--on-accent); }
+#pause, #solar-pause { min-width: 92px; }
+#drop {
+  padding: 8px 14px; border: 0; color: var(--on-accent); background: linear-gradient(90deg, #8e6e66, var(--clay), var(--cream), var(--clay), #8e6e66);
+  background-size: 200% 100%; animation: sheen 4.5s linear infinite;
+}
+@keyframes sheen { to { background-position: 200% 0; } }
+
+/* Body labels */
 .labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .labels span {
-  position: absolute; left: 0; top: 0; font-size: 12px; color: var(--dim); white-space: nowrap;
-  text-shadow: 0 0 4px #000;
+  position: absolute; left: 0; top: 0; padding: 4px 8px; white-space: nowrap; color: var(--ink-2); background: #070812c7;
+  border: 1px solid var(--line-2); border-radius: var(--r-pill); font: 10px/1.2 var(--mono); letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
+.labels span.selected { color: var(--frost); border-color: var(--peri); }
+
+/* Facts card. It scrolls, so its ring and light are backgrounds, which stay put. */
+@property --holo { syntax: "<percentage>"; inherits: false; initial-value: -40%; }
 .facts {
-  position: absolute; top: 76px; left: 24px; width: min(300px, calc(100vw - 48px)); padding: 14px 18px;
-  background: #0d0c10e6; border: 1px solid var(--line); border-radius: 6px; max-height: 55vh; overflow: auto;
+  position: absolute; top: 76px; right: 24px; width: min(344px, calc(100vw - 48px)); max-height: calc(100vh - 250px);
+  overflow: auto; padding: 18px 22px; border: 1px solid transparent; border-radius: var(--r-panel);
+  background:
+    linear-gradient(#0000, #b8c3e612, #0000) 0 var(--holo) / 100% 130px no-repeat padding-box,
+    linear-gradient(#12131c, #12131c) padding-box,
+    conic-gradient(from var(--a), #ffffff10 0 62%, var(--accent-dark) 76%, var(--accent-light) 82%, #ffffff10 90%) border-box;
+  animation: enter 0.7s var(--ease), sweep 7s linear infinite, holo 5s linear infinite;
 }
-.facts h2 { font-size: 22px; margin: 0 0 8px; }
-.facts dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
-.facts dt { font-size: 14px; margin: 0; color: var(--dim); }
-.facts dd { margin: 0; color: var(--ivory); }
-.facts button { float: right; padding: 2px 10px; }
-.facts .credit { margin: 10px 0 0; font-size: 11px; color: var(--dim); }
-@media (max-width: 560px) { .facts { top: 60px; left: 10px; max-height: 30vh; font-size: 13px; } }
+@keyframes enter { from { opacity: 0; translate: 24px 0; filter: blur(8px); } }
+@keyframes holo { from { --holo: -40%; } to { --holo: 140%; } }
+.facts .kicker {
+  margin: 0; color: var(--accent); font: 9px/1.6 var(--mono); letter-spacing: 0.3em; text-transform: uppercase;
+  animation: type 0.9s steps(12);
+}
+.facts h2 { margin: 2px 0 12px; font-size: 44px; line-height: 1.05; }
+.facts dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; margin: 0; }
+.facts dl div { padding: 8px 0; border-top: 1px solid var(--line); }
+.facts h2, .facts dl { animation: rise 0.5s var(--ease); }
+.facts dt { margin: 0; color: var(--dim); font: 9px/1.6 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; }
+.facts dd { margin: 2px 0 0; color: var(--ink); font-size: 15px; line-height: 1.4; }
+.facts button { float: right; width: 44px; height: 44px; padding: 0; font-size: 20px; }
+.facts .credit { margin: 12px 0 0; font-size: 11px; color: var(--dim); }
+/* The camera preview moves left while the card holds the right-hand side. */
+#solar:has(.facts:not([hidden])) #hand-view { right: auto; left: 24px; }
 
 /* The explainer's pill: a pocket black hole that floats over the big one. */
 #pill {
   position: absolute; top: 76px; left: 24px; z-index: 1; display: flex; align-items: center; gap: 14px;
-  padding: 8px 20px 8px 14px; border-radius: 999px; background: #0d0c10d9; border-color: #c8661f66;
-  box-shadow: 0 6px 24px #000a, 0 0 18px #c8661f33; animation: bob 6s ease-in-out infinite;
+  padding: 8px 22px 8px 14px; background: var(--panel); backdrop-filter: blur(16px); border: 0;
+  box-shadow: 0 6px 24px #000a, 0 0 18px #c49a8c33; animation: bob 6s ease-in-out infinite;
 }
-#pill:hover, #pill:focus-visible { border-color: var(--gold); box-shadow: 0 6px 24px #000a, 0 0 28px #c8661f88; }
-#pill [data-question] { animation: surface 0.5s ease-out; }
+#pill:hover, #pill:focus-visible { box-shadow: 0 6px 24px #000a, 0 0 28px #c49a8c88; }
+.words { display: grid; text-align: left; }
+.kicker { color: var(--dim); font: 9px/1.8 var(--mono); letter-spacing: 0.3em; text-transform: uppercase; }
+#pill [data-question] { animation: type 1.1s steps(28); }
 .orb { position: relative; flex: none; width: 34px; height: 34px; }
 /* The shadow with its ring of bent light. */
 .orb::before {
   content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #000;
-  box-shadow: 0 0 0 2px var(--gold), 0 0 9px 4px #c8661faa;
+  box-shadow: 0 0 0 1.5px var(--apricot), 0 0 9px 4px #c49a8c88;
 }
 /* The disk, seen nearly edge on. */
 .orb::after {
   content: ""; position: absolute; inset: 16px -5px 13px; border-radius: 50%;
-  background: linear-gradient(90deg, #c8661f00, var(--gold) 25%, #fff6e6 50%, var(--gold) 75%, #c8661f00);
+  background: linear-gradient(90deg, #c49a8c00, var(--apricot) 25%, var(--cream) 50%, var(--apricot) 75%, #c49a8c00);
 }
+/* Two rings spreading out, one after the other. */
+.orb b {
+  position: absolute; inset: 4px; border: 1px solid var(--apricot); border-radius: 50%; opacity: 0;
+  animation: ping 2.6s ease-out infinite;
+}
+.orb b + b { animation-delay: 1.3s; }
+@keyframes ping { from { opacity: 0.7; scale: 1; } to { opacity: 0; scale: 1.9; } }
 /* A clump of gas going round. */
-.orb i { position: absolute; inset: -5px; z-index: 1; animation: circle 3.2s linear infinite; }
+.orb i { position: absolute; inset: -5px; z-index: 1; animation: circle 3s linear infinite; }
 .orb i::before {
   content: ""; position: absolute; left: 50%; top: 0; width: 5px; height: 5px; border-radius: 50%;
-  background: #fff6e6; box-shadow: 0 0 6px 2px var(--gold);
+  background: var(--cream); box-shadow: 0 0 6px 2px var(--apricot);
 }
 #pill:hover .orb i { animation-duration: 0.9s; }
 @keyframes bob { 50% { translate: 0 6px; } }
 @keyframes circle { from { transform: rotateX(68deg) rotate(0); } to { transform: rotateX(68deg) rotate(1turn); } }
-@keyframes surface { from { opacity: 0; translate: 0 6px; filter: blur(3px); } }
+@keyframes type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes rise { from { opacity: 0; translate: 0 12px; filter: blur(6px); } }
 
-/* The explainer spills out of the pill and sits beside the black hole. */
+/* The explainer spills out of the pill and sits beside the black hole. It scrolls, so the ring and
+   the progress rail with its comet are backgrounds, which stay put. */
+@property --comet { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 #sim { --drawer: min(540px, 44vw); }
 #explainer {
   position: absolute; top: 76px; bottom: 16px; left: 16px; width: calc(var(--drawer) - 32px); z-index: 3;
-  overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 40px; border-radius: 22px;
-  background: #0b0a0eee; border: 1px solid #c8661f55; font: 17px/1.65 var(--reading);
-  scrollbar-width: thin; animation: spill 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  overflow-y: auto; overscroll-behavior: contain; padding: 0 28px 40px 34px; border: 1px solid transparent;
+  border-radius: var(--r-panel); color: #d8cfc2; font: 300 17px/1.65 var(--reading); scrollbar-width: thin;
+  background:
+    linear-gradient(#0000, var(--cream), #0000) 14px var(--comet) / 1px 90px no-repeat,
+    linear-gradient(#0000, var(--line-2) 10% 90%, #0000) 14px 0 / 1px 100% no-repeat,
+    linear-gradient(#12131c, #12131c) padding-box,
+    conic-gradient(from var(--a), #ffffff10 0 62%, var(--accent-dark) 76%, var(--accent-light) 82%, #ffffff10 90%) border-box;
+  animation: iris 0.8s var(--ease), sweep 7s linear infinite, comet 6s ease-in-out infinite alternate;
 }
+@keyframes iris { from { clip-path: circle(0 at 44px 44px); } to { clip-path: circle(160% at 44px 44px); } }
+@keyframes comet { to { --comet: 100%; } }
 #explainer > [data-close] {
-  position: sticky; top: 12px; z-index: 1; float: right; margin: 12px -10px 0 8px; width: 36px; height: 36px;
-  padding: 0; border-radius: 50%; font: 20px/1 var(--display);
+  position: sticky; top: 12px; z-index: 1; float: right; margin: 12px -14px 0 8px; width: 44px; height: 44px;
+  padding: 0; font: 20px/1 var(--display);
 }
-#explainer article { padding-top: 22px; }
-#explainer section { scroll-margin-top: 16px; }
-@keyframes spill { from { clip-path: circle(0 at 30px 26px); } to { clip-path: circle(150% at 30px 26px); } }
+#explainer article { padding-top: 22px; counter-reset: topic; }
+#explainer section { scroll-margin-top: 30px; }
+#explainer section::before {
+  counter-increment: topic; content: counter(topic, decimal-leading-zero); display: block; margin-bottom: 8px;
+  color: var(--apricot); font: 10px var(--mono); letter-spacing: 0.3em;
+}
+#explainer article > * { animation: rise 0.6s var(--ease) backwards; }
+#explainer article > :nth-child(2) { animation-delay: 80ms; }
+#explainer article > :nth-child(3) { animation-delay: 160ms; }
+#explainer article > :nth-child(4) { animation-delay: 240ms; }
+#explainer article > :nth-child(5) { animation-delay: 320ms; }
+#explainer article > :nth-child(6) { animation-delay: 400ms; }
+#explainer article > :nth-child(n + 7) { animation-delay: 480ms; }
 @media (min-width: 900px) {
   #sim.reading > canvas { margin-left: var(--drawer); width: calc(100% - var(--drawer)); }
-  #sim.reading > #controls { left: var(--drawer); }
+  #sim.reading > #controls { left: var(--drawer); max-width: calc(100% - var(--drawer) - 16px); }
+  #sim.reading > .hud { left: var(--drawer); }
 }
+/* Wide enough for one row, which keeps the dock clear of the black hole. */
+@media (min-width: 1100px) { #controls .group { display: contents; } }
 @media (max-width: 899px) {
   #explainer { top: auto; left: 8px; bottom: 8px; width: calc(100% - 16px); height: 68vh; }
 }
-@media (max-width: 560px) {
-  #pill { top: 64px; left: 10px; max-width: calc(100vw - 160px); gap: 10px; font-size: 13px; text-align: left; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #pill, #pill [data-question], .orb i, #explainer { animation: none; }
-}
 
 article { max-width: 66ch; margin: 0 auto; }
-article section { margin-top: 48px; }
-h2, h3 { font-family: var(--display); font-weight: 500; line-height: 1.25; margin: 0 0 12px; }
-h2 { font-size: 28px; }
-h3 { font-size: 20px; margin-top: 32px; }
-a { color: var(--gold); }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 14px 0; font: 15px var(--display); }
+article section { margin-top: 56px; }
+h2, h3 { font-family: var(--reading); font-weight: 300; line-height: 1.15; margin: 0 0 14px; }
+h2 { font-size: 38px; }
+h3 { font-size: 24px; margin-top: 32px; }
+h2 em { color: var(--apricot); }
+a { color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 14px 0; font: 14px var(--display); }
 .row .field input { width: 200px; max-width: 46vw; }
-.verdict { min-height: 3.3em; color: var(--gold); }
+.verdict { min-height: 3.3em; color: var(--accent); }
 canvas.rays { width: 100%; height: 380px; display: block; border-block: 1px solid var(--line); }
 #anatomy svg { width: 100%; height: auto; }
 #anatomy [data-part] { cursor: pointer; transition: opacity 0.2s; }
 #anatomy [data-part].faded { opacity: 0.25; }
-button[aria-pressed="true"] { background: var(--ivory); color: #000; }
+button[aria-pressed="true"] { background: var(--ivory); color: var(--on-accent); }
 .clocks { display: flex; flex-wrap: wrap; gap: 12px 48px; }
 .clocks p { margin: 0; }
-.big { display: block; font: 34px/1.3 var(--display); color: var(--ivory); font-variant-numeric: tabular-nums; }
-dt { font: 19px var(--display); margin-top: 24px; }
+.big { display: block; font: 300 36px/1.3 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+dt { font: 19px var(--reading); margin-top: 24px; }
 dd { margin: 4px 0 0; color: var(--dim); }
 .sources { font-size: 15px; color: var(--dim); }
+
+@media (pointer: coarse) { input[type="range"] { height: 44px; } }
+
+@media (max-width: 560px) {
+  header { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 10px 12px; }
+  h1 { gap: 8px; font-size: 13px; letter-spacing: 0.26em; }
+  .quality span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  nav { grid-column: 1 / -1; width: 100%; }
+  h2 { font-size: 30px; }
+  .hud { display: none; }
+  #pill { top: 130px; left: 10px; max-width: calc(100vw - 150px); gap: 10px; padding: 6px 14px 6px 10px; font-size: 13px; }
+  .kicker { font-size: 8px; letter-spacing: 0.2em; }
+  #hand-view { top: 130px; right: 10px; width: 120px; }
+  #hand-view figcaption::before { display: none; }
+  .facts { top: 130px; left: 8px; right: 8px; width: auto; max-height: 30vh; padding: 12px 16px; }
+  .facts h2 { font-size: 30px; }
+  #solar:has(.facts:not([hidden])) #hand-view { top: calc(30vh + 138px); left: 8px; }
+  /* The dock becomes a bottom sheet: scale switch, then the buttons, then the sliders. */
+  #controls, .controls {
+    left: 8px; right: 8px; bottom: 8px; width: auto; max-width: none; gap: 8px 10px; padding: 20px 12px 10px;
+    border-radius: var(--r-panel); font-size: 14px;
+  }
+  #controls::after, .controls::after {
+    content: ""; position: absolute; top: 8px; left: calc(50% - 18px); width: 36px; height: 4px;
+    border-radius: 2px; background: #ffffff2e;
+  }
+  .group, .pair { display: contents; }
+  .segmented { width: 100%; }
+  #solar-pause, #solar-reset, .controls #hand { order: 1; }
+  /* The black hole's main row. Everything else waits behind More. */
+  #pause, #drop, .more { display: block; flex: 1 1 28%; padding-inline: 8px; white-space: nowrap; order: 1; }
+  #controls:not(:has(.more[aria-expanded="true"])) :is(.field, #reset, #hand) { display: none; }
+  #controls :is(#reset, #hand) { order: 3; }
+  .field { order: 2; flex: 1 1 40%; min-width: 0; }
+  .field input, #controls input[type="range"] { width: 100%; }
+  #controls .field::before, .controls .field::before { display: none; }
+  #caption, .caption { order: 4; font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

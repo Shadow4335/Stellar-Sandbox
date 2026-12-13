@@ -78,10 +78,10 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
   function showFacts(i: number) {
     const b = BODIES[i];
     const facts = FACTS[b.name];
-    panel.innerHTML = `<button type="button" aria-label="Close">×</button><h2>${b.name}</h2><dl>${[
+    panel.innerHTML = `<button type="button" aria-label="Close">×</button><p class="kicker">${b.kind}</p><h2>${b.name}</h2><dl>${[
       ["Radius", `${Math.round(b.radiusKm).toLocaleString("en-GB")} km`],
       ...FIELDS.map(([key, title]) => [title, facts[key]]),
-    ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><p class="credit">Surface maps: Solar System Scope, CC BY 4.0</p>`;
+    ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl><p class="credit">Surface maps: Solar System Scope, CC BY 4.0</p>`;
     panel.querySelector("button")!.addEventListener("click", () => (panel.hidden = true));
     panel.hidden = false;
   }
@@ -205,6 +205,7 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
       const visible = !!uv && x > 0 && y > 0 && x < box.width && y < box.height &&
         !shown.some(([sx, sy]) => Math.abs(sx - x) < 44 && Math.abs(sy - y) < 14);
       labels[i].hidden = !visible;
+      labels[i].classList.toggle("selected", i === selected);
       if (!visible) return;
       shown.push([x, y]);
       labels[i].style.transform = `translate(${x + 8}px, ${y - 8}px)`;

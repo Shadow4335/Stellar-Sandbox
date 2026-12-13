@@ -9,8 +9,14 @@
   </head>
   <body>
     <header>
-      <h1>Stellar Sandbox</h1>
-      <nav role="tablist" aria-label="Views">
+      <h1><span class="mark" aria-hidden="true"></span>Stellar <span class="thin">Sandbox</span></h1>
+      <label class="quality"><span>Quality</span>
+        <select name="quality" form="controls">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high" selected>High</option>
+        </select></label>
+      <nav class="sweep" role="tablist" aria-label="Views">
         <button role="tab" id="tab-sim" aria-controls="sim" aria-selected="true">Simulation</button>
         <button role="tab" id="tab-solar" aria-controls="solar" aria-selected="false">Solar System</button>
       </nav>
@@ -19,10 +25,16 @@
     <main id="sim" role="tabpanel" aria-labelledby="tab-sim">
       <canvas tabindex="0" aria-label="Black hole view. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
       <p id="message" role="alert" hidden></p>
-      <button type="button" id="pill" aria-expanded="false" aria-controls="explainer">
-        <span class="orb" aria-hidden="true"><i></i></span>
-        <span class="sr-only">Explainer:</span>
-        <span data-question></span>
+      <div class="hud" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><span class="ruler"></span><span class="readout">AZ · EL · R</span>
+      </div>
+      <button type="button" id="pill" class="sweep" aria-expanded="false" aria-controls="explainer">
+        <span class="orb" aria-hidden="true"><b></b><b></b><i></i></span>
+        <span class="words">
+          <span class="kicker" aria-hidden="true">Field guide <span data-count>01</span>/06</span>
+          <span class="sr-only">Explainer:</span>
+          <span data-question></span>
+        </span>
       </button>
       <aside id="explainer" aria-label="How a black hole works" hidden>
         <button type="button" data-close aria-label="Close the explainer">×</button>
@@ -32,7 +44,7 @@
         <div><video muted playsinline></video><canvas></canvas></div>
         <figcaption aria-live="polite"></figcaption>
       </figure>
-      <form id="controls" onsubmit="return false">
+      <form id="controls" class="sweep" onsubmit="return false">
         <fieldset class="segmented">
           <legend class="sr-only">Look</legend>
           <label><input type="radio" name="look" value="film" checked /><span>As filmed</span></label>
@@ -40,19 +52,14 @@
         </fieldset>
         <label class="field">Spin <input type="range" name="spin" min="0" max="0.999" step="0.001" value="0.6" />
           <output name="spinValue">0.600</output></label>
-        <label class="field">Quality
-          <select name="quality">
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high" selected>High</option>
-          </select></label>
-        <span class="pair"><button type="button" id="reset">Reset view</button>
-          <button type="button" id="hand" aria-pressed="false">Hand control</button></span>
+        <span class="pair"><button type="button" id="reset" title="Reset view">Reset view</button>
+          <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button></span>
         <div class="group">
           <button type="button" id="pause">Pause</button>
           <label class="field">Turbulence <input type="range" name="turbulence" min="0" max="2" step="0.05" value="1" /></label>
           <label class="field">Infall <input type="range" name="infall" min="0" max="3" step="0.05" value="1" /></label>
           <button type="button" id="drop">Drop a clump</button>
+          <button type="button" class="more" aria-expanded="false">More</button>
         </div>
         <p id="caption" aria-live="polite"></p>
       </form>
@@ -67,7 +74,7 @@
         <div><video muted playsinline></video><canvas></canvas></div>
         <figcaption aria-live="polite"></figcaption>
       </figure>
-      <form class="controls" onsubmit="return false">
+      <form class="controls sweep" onsubmit="return false">
         <fieldset class="segmented">
           <legend class="sr-only">Scale</legend>
           <label><input type="radio" name="scale" value="visible" checked /><span>Visible</span></label>
@@ -76,8 +83,8 @@
         <label class="field">Speed <input type="range" name="speed" min="-2" max="2.5" step="0.05" value="-1" />
           <output name="speedValue"></output></label>
         <button type="button" id="solar-pause">Pause</button>
-        <span class="pair"><button type="button" id="solar-reset">Reset view</button>
-          <button type="button" id="hand" aria-pressed="false">Hand control</button></span>
+        <span class="pair"><button type="button" id="solar-reset" title="Reset view">Reset view</button>
+          <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button></span>
         <p class="caption"></p>
       </form>
     </main>

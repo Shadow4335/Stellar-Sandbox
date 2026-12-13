@@ -1,8 +1,9 @@
 import { init } from "vgpu/node";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { traceRay } from "../src/physics/kerr";
+import { traceState, type Vec3 } from "../src/physics/kerr";
+import { cameraFrame, frameRay } from "../src/physics/observer";
 import { createBake } from "../src/render/bake";
-import { cameraBasis, clampOrbit, defaultOrbit, orbitByDrag, pixelDirection, zoomBy } from "../src/render/camera";
+import { cameraBasis, clampOrbit, defaultOrbit, orbitByDrag, viewScale, zoomBy } from "../src/render/camera";
 
 const W = 64;
 const H = 36;
@@ -13,10 +14,13 @@ afterAll(() => gpu.dispose());
 async function bakeAt(spin: number) {
   const bake = createBake(gpu, [W, H]);
   bake.render(defaultOrbit, spin);
-  const [hit1, hit2, sky] = await Promise.all(
-    bake.target.colors.map((c) => c.readFloats({ mipLevel: 0, region: "all" })),
-  );
-  return { hit1, hit2, sky };
+  const data = await bake.texture.readFloats({ mipLevel: 0, region: "all" });
+  /** The four channels of one pixel in one layer. */
+  const at = (layer: number, x: number, y: number) => {
+    const i = ((layer * H + y) * W + x) * 4;
+    return data.subarray(i, i + 4);
+  };
+  return { data, at };
 }
 
 describe("camera", () => {
@@ -29,39 +33,50 @@ describe("camera", () => {
 });
 
 describe("GPU bake", () => {
-  test("matches the CPU integrator at spin 0.6", async () => {
-    const { hit1, sky } = await bakeAt(0.6);
-    const { position } = cameraBasis(defaultOrbit);
-    let same = 0, total = 0, hits = 0, escapes = 0, aligned = 0;
+  test("matches the CPU tracer at spin 0.6", async () => {
+    const { at } = await bakeAt(0.6);
+    const { position, forward, right, up } = cameraBasis(defaultOrbit);
+    const frame = cameraFrame(position, { right, up, forward }, 0.6);
+    const t = viewScale(defaultOrbit, W / H);
+    let outcomes = 0, counts = 0, compared = 0, close = 0, escapes = 0, aligned = 0;
     for (let j = 0; j < 5; j++) {
       for (let i = 0; i < 8; i++) {
-        const px = 4 + i * 8, py = 10 + j * 4, at = (py * W + px) * 4;
-        const uv: [number, number] = [(px + 0.5) / W, (py + 0.5) / H];
-        const cpu = traceRay(position, pixelDirection(defaultOrbit, uv, W / H), 0.6);
-        const escaped = sky[at + 3] > 0.5;
-        total++;
-        if (escaped === (cpu.outcome === "escaped") && (hit1[at + 3] > 0.5) === cpu.hits.length > 0) same++;
-        if (hit1[at + 3] > 0.5 && cpu.hits.length > 0) {
-          hits++;
-          expect(Math.abs(hit1[at] - cpu.hits[0].r)).toBeLessThan(0.2);
-          expect(Math.abs(hit1[at + 2] - cpu.hits[0].g)).toBeLessThan(0.02);
+        const px = 4 + i * 8, py = 10 + j * 4;
+        const n: Vec3 = [((px + 0.5) / W * 2 - 1) * t * (W / H), (1 - (py + 0.5) / H * 2) * t, 1];
+        const len = Math.hypot(...n);
+        const ray = frameRay(frame, [n[0] / len, n[1] / len, n[2] / len], 0.6);
+        const cpu = traceState(ray.x, ray.p, 0.6);
+        const [lambda, eCam, count, escaped] = at(0, px, py);
+        expect(eCam).toBeCloseTo(ray.eCam, 2);
+        expect(lambda).toBeCloseTo(-(ray.x[0] * ray.p[1] - ray.x[1] * ray.p[0]), 1);
+        if (escaped > 0.5 === (cpu.outcome === "escaped")) outcomes++;
+        if (count === cpu.segments.length) {
+          counts++;
+          cpu.segments.forEach((segment, k) => {
+            const from = at(2 + 2 * k, px, py), to = at(3 + 2 * k, px, py);
+            compared++;
+            const gap = (g: ArrayLike<number>, c: Vec3) => Math.hypot(g[0] - c[0], g[1] - c[1], g[2] - c[2]);
+            if (gap(from, segment.from) < 0.25 && gap(to, segment.to) < 0.25) close++;
+          });
         }
-        if (escaped && cpu.outcome === "escaped") {
+        if (escaped > 0.5 && cpu.outcome === "escaped") {
           escapes++;
+          const sky = at(1, px, py);
           const d = cpu.direction;
-          if (sky[at] * d[0] + sky[at + 1] * d[1] + sky[at + 2] * d[2] > 0.9995) aligned++;
+          if (sky[0] * d[0] + sky[1] * d[1] + sky[2] * d[2] > 0.9995) aligned++;
         }
       }
     }
-    expect(total).toBe(40);
-    expect(same).toBeGreaterThanOrEqual(38);
-    expect(hits).toBeGreaterThan(8);
+    expect(outcomes).toBeGreaterThanOrEqual(38);
+    expect(counts).toBeGreaterThanOrEqual(36);
+    expect(compared).toBeGreaterThan(12);
+    expect(close / compared).toBeGreaterThan(0.9);
     expect(aligned / escapes).toBeGreaterThan(0.9);
   });
 
   test.each([0, 0.999])("has no NaN or Inf at spin %f", async (spin) => {
-    const { hit1, hit2, sky } = await bakeAt(spin);
-    for (const data of [hit1, hit2, sky]) expect(data.every(Number.isFinite)).toBe(true);
+    const { data } = await bakeAt(spin);
+    expect(data.every(Number.isFinite)).toBe(true);
   });
 });
 

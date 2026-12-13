@@ -2,9 +2,16 @@
 // M = 1, spin along +z. `s` is the integration spin, the negative of the hole's spin.
 
 export struct Trace {
-  hit1: vec4f,
-  hit2: vec4f,
-  sky: vec4f,
+  /** Escaped flag, segment count. */
+  escaped: f32,
+  count: f32,
+  sky: vec3f,
+  from0: vec3f,
+  to0: vec3f,
+  from1: vec3f,
+  to1: vec3f,
+  from2: vec3f,
+  to2: vec3f,
 }
 
 struct Fields {
@@ -20,7 +27,10 @@ struct State {
   p: vec3f,
 }
 
-const MAX_STEPS: i32 = 500;
+const MAX_STEPS: i32 = 700;
+const TOLERANCE: f32 = 2e-5;
+const FLARE: f32 = 0.02;
+const MAX_BEND: f32 = 0.939373;
 
 fn fields(x: vec3f, s: f32) -> Fields {
   let b = dot(x, x) - s * s;
@@ -52,73 +62,125 @@ fn derivative(state: State, s: f32) -> State {
   return State(p - m.l * (m.f * k), df * (0.5 * k * k) + dlp * (m.f * k));
 }
 
-fn advance(state: State, rate: State, h: f32) -> State {
-  return State(state.x + rate.x * h, state.p + rate.p * h);
+fn combine(a: State, ca: f32, b: State, cb: f32) -> State {
+  return State(a.x * ca + b.x * cb, a.p * ca + b.p * cb);
 }
 
-fn redshift(r: f32, a: f32, lambda: f32) -> f32 {
-  let omega = 1.0 / (r * sqrt(r) + a);
-  let gtt = -(1.0 - 2.0 / r);
-  let gtf = -2.0 * a / r;
-  let gff = r * r + a * a + 2.0 * a * a / r;
-  let ut = 1.0 / sqrt(max(-(gtt + 2.0 * gtf * omega + gff * omega * omega), 1e-4));
-  return 1.0 / (ut * max(1.0 - omega * lambda, 1e-3));
+fn offset(y: State, k: State, h: f32) -> State {
+  return State(y.x + k.x * h, y.p + k.p * h);
 }
 
-export fn traceRay(
-  position: vec3f, direction: vec3f, spin: f32, isco: f32, rPlus: f32, diskOuter: f32,
-) -> Trace {
+export fn traceRay(position: vec3f, momentum: vec3f, spin: f32, rPlus: f32, diskOuter: f32) -> Trace {
   let s = -spin;
-  let start = fields(position, s);
-  let along = dot(start.l, direction);
-  let q = 1.0 - start.f * along * along;
-  let speed = (start.f * along + sqrt(start.f * start.f * along * along + q * (1.0 + start.f))) / q;
-  var state = State(position, direction * speed);
-  let lambda = -(state.x.x * state.p.y - state.x.y * state.p.x);
+  let layerIn = 1.1 * rPlus;
   let escapeRadius = max(100.0, length(position) + 10.0);
 
-  var result = Trace(vec4f(0.0), vec4f(0.0), vec4f(0.0));
-  var hits = 0;
-  var velocity = direction;
+  var result: Trace;
+  var entry: array<vec3f, 3>;
+  var leave: array<vec3f, 3>;
+  var count = 0;
+
+  var y = State(position, momentum);
+  var r = fields(y.x, s).r;
+  var k1 = derivative(y, s);
+  var outside = max(abs(y.x.z) - 2.0 * FLARE * r, max(layerIn - r, r - diskOuter));
+  var open = outside < 0.0;
+  var start = position;
+  var heading = normalize(k1.x);
+  var h = 0.1;
 
   for (var i = 0; i < MAX_STEPS; i++) {
-    let r = fields(state.x, s).r;
     if (r < 1.02 * rPlus) {
       break;
     }
-    let h = min(max(0.08 * (r - 0.9 * rPlus), 0.005), 0.08 * r);
+    var limit = 0.25 * r;
+    if (r < diskOuter * 1.2) {
+      limit = min(limit, max(0.5 * abs(y.x.z), FLARE * r));
+    }
+    h = min(h, limit);
 
-    let k1 = derivative(state, s);
-    let k2 = derivative(advance(state, k1, 0.5 * h), s);
-    let k3 = derivative(advance(state, k2, 0.5 * h), s);
-    let k4 = derivative(advance(state, k3, h), s);
-    let next = State(
-      state.x + (k1.x + 2.0 * k2.x + 2.0 * k3.x + k4.x) * (h / 6.0),
-      state.p + (k1.p + 2.0 * k2.p + 2.0 * k3.p + k4.p) * (h / 6.0),
-    );
-    velocity = k4.x;
+    // Dormand-Prince 5(4).
+    let k2 = derivative(offset(y, k1, h * 0.2), s);
+    let k3 = derivative(offset(y, combine(k1, 3.0 / 40.0, k2, 9.0 / 40.0), h), s);
+    var sum = combine(k1, 44.0 / 45.0, k2, -56.0 / 15.0);
+    sum = combine(sum, 1.0, k3, 32.0 / 9.0);
+    let k4 = derivative(offset(y, sum, h), s);
+    sum = combine(k1, 19372.0 / 6561.0, k2, -25360.0 / 2187.0);
+    sum = combine(sum, 1.0, k3, 64448.0 / 6561.0);
+    sum = combine(sum, 1.0, k4, -212.0 / 729.0);
+    let k5 = derivative(offset(y, sum, h), s);
+    sum = combine(k1, 9017.0 / 3168.0, k2, -355.0 / 33.0);
+    sum = combine(sum, 1.0, k3, 46732.0 / 5247.0);
+    sum = combine(sum, 1.0, k4, 49.0 / 176.0);
+    sum = combine(sum, 1.0, k5, -5103.0 / 18656.0);
+    let k6 = derivative(offset(y, sum, h), s);
+    sum = combine(k1, 35.0 / 384.0, k3, 500.0 / 1113.0);
+    sum = combine(sum, 1.0, k4, 125.0 / 192.0);
+    sum = combine(sum, 1.0, k5, -2187.0 / 6784.0);
+    sum = combine(sum, 1.0, k6, 11.0 / 84.0);
+    let next = offset(y, sum, h);
+    let k7 = derivative(next, s);
 
-    if (hits < 2 && state.x.z * next.x.z < 0.0) {
-      let t = state.x.z / (state.x.z - next.x.z);
-      var crossing = mix(state.x, next.x, t);
-      crossing.z = 0.0;
-      let rc = fields(crossing, s).r;
-      if (rc >= isco && rc <= diskOuter) {
-        let hit = vec4f(rc, atan2(crossing.y, crossing.x), redshift(rc, spin, lambda), 1.0);
-        if (hits == 0) {
-          result.hit1 = hit;
-        } else {
-          result.hit2 = hit;
-        }
-        hits += 1;
+    var miss = combine(k1, 71.0 / 57600.0, k3, -71.0 / 16695.0);
+    miss = combine(miss, 1.0, k4, 71.0 / 1920.0);
+    miss = combine(miss, 1.0, k5, -17253.0 / 339200.0);
+    miss = combine(miss, 1.0, k6, 22.0 / 525.0);
+    miss = combine(miss, 1.0, k7, -1.0 / 40.0);
+    let ex = abs(miss.x) * h / (1.0 + abs(y.x));
+    let ep = abs(miss.p) * h / (1.0 + abs(y.p));
+    let error = max(max(ex.x, max(ex.y, ex.z)), max(ep.x, max(ep.y, ep.z)));
+    let scale = clamp(0.9 * pow(TOLERANCE / max(error, 1e-12), 0.2), 0.2, 4.0);
+    if (error > TOLERANCE && h > 0.002) {
+      h *= scale;
+      continue;
+    }
+
+    let nextR = fields(next.x, s).r;
+    let nextOutside = max(abs(next.x.z) - 2.0 * FLARE * nextR, max(layerIn - nextR, nextR - diskOuter));
+    let velocity = normalize(k7.x);
+    if (count < 3) {
+      let boundary = mix(y.x, next.x, outside / (outside - nextOutside));
+      if (!open && nextOutside < 0.0) {
+        open = true;
+        start = boundary;
+        heading = velocity;
+      } else if (open && nextOutside >= 0.0) {
+        entry[count] = start;
+        leave[count] = boundary;
+        count++;
+        open = false;
+      } else if (open && dot(heading, velocity) < MAX_BEND) {
+        entry[count] = start;
+        leave[count] = next.x;
+        count++;
+        start = next.x;
+        heading = velocity;
       }
     }
-    state = next;
 
-    if (length(state.x) > escapeRadius && dot(state.x, velocity) > 0.0) {
-      result.sky = vec4f(normalize(velocity), 1.0);
+    y = next;
+    r = nextR;
+    k1 = k7;
+    outside = nextOutside;
+    h *= scale;
+
+    if (length(y.x) > escapeRadius && dot(y.x, k1.x) > 0.0) {
+      result.sky = normalize(k1.x);
+      result.escaped = 1.0;
       break;
     }
   }
+  if (open && count < 3) {
+    entry[count] = start;
+    leave[count] = y.x;
+    count++;
+  }
+  result.count = f32(count);
+  result.from0 = entry[0];
+  result.to0 = leave[0];
+  result.from1 = entry[1];
+  result.to1 = leave[1];
+  result.from2 = entry[2];
+  result.to2 = leave[2];
   return result;
 }

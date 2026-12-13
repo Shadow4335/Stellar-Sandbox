@@ -66,3 +66,31 @@ test("dragging renders at reduced resolution and recovers", async () => {
   renderer.frame(5);
   expect(renderer.scene.size[0]).toBe(320);
 });
+
+describe("thick disk", () => {
+  async function edgeOn() {
+    const out = target(gpu, { size: [W, H] });
+    const renderer = createRenderer(gpu, out, { look: "film", spin: 0.6, quality: "high" });
+    renderer.setOrbit({ ...defaultOrbit, elevation: 0 }, false);
+    renderer.frame(5);
+    return renderer.scene.color.readFloats({ mipLevel: 0, region: "all" });
+  }
+
+  test("seen exactly edge-on, the disk still has height", async () => {
+    const hdr = await edgeOn();
+    let rows = 0;
+    for (let y = 60; y < 120; y++) {
+      const i = (y * W + 50) * 4;
+      if (hdr[i] + hdr[i + 1] + hdr[i + 2] > 0.05) rows++;
+    }
+    expect(rows).toBeGreaterThanOrEqual(3);
+  });
+
+  test("gas absorbs as well as glows, so long paths do not blow out", async () => {
+    const hdr = await edgeOn();
+    let brightest = 0;
+    for (let i = 0; i < hdr.length; i += 4) brightest = Math.max(brightest, hdr[i], hdr[i + 1], hdr[i + 2]);
+    expect(brightest).toBeGreaterThan(0.3);
+    expect(brightest).toBeLessThan(9);
+  });
+});

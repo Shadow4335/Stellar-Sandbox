@@ -1,4 +1,4 @@
-// Per-frame shading from the baked G-buffer: stars behind, then the two disk hits.
+// Per-frame shading: march the gas along the baked passes through the disk layer.
 
 struct Shade {
   time: f32,
@@ -6,15 +6,133 @@ struct Shade {
   isco: f32,
   diskOuter: f32,
   physics: f32,
+  samples: f32,
+  peakKelvin: f32,
 }
 
 @group(0) @binding(0) var<uniform> shade: Shade;
-@group(0) @binding(1) var gHit1: texture_2d<f32>;
-@group(0) @binding(2) var gHit2: texture_2d<f32>;
-@group(0) @binding(3) var gSky: texture_2d<f32>;
+@group(0) @binding(1) var rays: texture_2d_array<f32>;
+@group(0) @binding(2) var lattice: texture_3d<f32>;
+@group(0) @binding(3) var wrap: sampler;
+@group(0) @binding(4) var<storage, read> profile: array<f32>;
+@group(0) @binding(5) var<storage, read> colours: array<vec4f>;
 
 const PERIOD: f32 = 60.0;
 const FLOW: f32 = 4.0;
+const FLARE: f32 = 0.02;
+const GAIN: f32 = 1.5;
+const DEPTH: f32 = 2.2;
+const MIN_KELVIN: f32 = 800.0;
+const MAX_KELVIN: f32 = 20000.0;
+
+fn noise(p: vec3f) -> f32 {
+  let i = floor(p);
+  let f = fract(p);
+  let u = f * f * (3.0 - 2.0 * f);
+  return textureSampleLevel(lattice, wrap, (i + u + 0.5) / 64.0, 0.0).x;
+}
+
+fn fbm(p: vec3f) -> f32 {
+  return (noise(p) * 0.57 + noise(p * 2.03 + 7.1) * 0.29 + noise(p * 4.11 + 3.3) * 0.14);
+}
+
+/** Gas streaks carried around at the orbital rate of their radius. */
+fn streaks(r: f32, phi: f32, height: f32, age: f32) -> f32 {
+  let angle = phi - age * FLOW / (r * sqrt(r) + shade.spin);
+  let ring = vec2f(cos(angle), sin(angle));
+  let warp = noise(vec3f(ring * 3.0, r * 0.45 + height * 0.5)) - 0.5;
+  let clumps = fbm(vec3f(ring * 6.0 + height * 0.7, r * 1.1 + warp * 3.0));
+  let bands = fbm(vec3f(ring * 1.4, r * 1.25 + warp * 2.0 + height * 0.4 + 31.0));
+  return mix(bands, clumps, 0.45);
+}
+
+/** Two phases crossfaded so differential rotation never winds the pattern into noise. */
+fn turbulence(r: f32, phi: f32, height: f32) -> f32 {
+  let a = fract(shade.time / PERIOD);
+  let b = fract(a + 0.5);
+  let weight = abs(1.0 - 2.0 * a);
+  return mix(
+    streaks(r, phi, height, (a - 0.5) * PERIOD),
+    streaks(r + 13.0, phi, height, (b - 0.5) * PERIOD),
+    weight,
+  );
+}
+
+fn radiusOf(x: vec3f) -> f32 {
+  let a2 = shade.spin * shade.spin;
+  let b = dot(x, x) - a2;
+  return sqrt(max(0.5 * (b + sqrt(b * b + 4.0 * a2 * x.z * x.z)), 1e-4));
+}
+
+/** Frequency seen by the camera over frequency emitted by gas orbiting at r. */
+fn shift(r: f32, lambda: f32, eCam: f32) -> f32 {
+  let a = shade.spin;
+  let omega = 1.0 / (r * sqrt(r) + a);
+  let gtt = -(1.0 - 2.0 / r);
+  let gtf = -2.0 * a / r;
+  let gff = r * r + a * a + 2.0 * a * a / r;
+  let ut = 1.0 / sqrt(max(-(gtt + 2.0 * gtf * omega + gff * omega * omega), 1e-4));
+  return eCam / (ut * max(1.0 - omega * lambda, 1e-3));
+}
+
+fn temperature(r: f32) -> f32 {
+  let t = clamp((r - shade.isco) / (shade.diskOuter - shade.isco), 0.0, 1.0) * 255.0;
+  let i = u32(min(t, 254.0));
+  let value = mix(profile[i], profile[i + 1u], clamp(t - f32(i), 0.0, 1.0));
+  // The profile is zero at the inner edge; keep a warm floor so plunging gas still shows.
+  return max(value, 0.55 * (1.0 - smoothstep(shade.isco, shade.isco * 1.5, r)));
+}
+
+/** Light given off by gas at this temperature. */
+fn glow(kelvin: f32) -> vec3f {
+  let t = clamp((kelvin - MIN_KELVIN) / (MAX_KELVIN - MIN_KELVIN), 0.0, 1.0) * 255.0;
+  let i = u32(min(t, 254.0));
+  let colour = mix(colours[i].rgb, colours[i + 1u].rgb, t - f32(i));
+  let heat = kelvin / shade.peakKelvin;
+  return colour * heat * heat * heat * heat * GAIN;
+}
+
+/** Surface density of the gas as seen from above. */
+fn surfaceDensity(r: f32) -> f32 {
+  let u = clamp((r - shade.isco) / (shade.diskOuter - shade.isco), 0.0, 1.0);
+  return smoothstep(shade.isco * 0.8, shade.isco * 1.15, r) * (1.0 - smoothstep(0.5, 1.0, u));
+}
+
+struct Light {
+  emitted: vec3f,
+  through: f32,
+}
+
+fn march(light: Light, start: vec3f, end: vec3f, lambda: f32, eCam: f32, jitter: f32) -> Light {
+  var out = light;
+  let length3 = distance(start, end);
+  let mid = radiusOf(mix(start, end, 0.5));
+  let steps = clamp(ceil(length3 / max(0.6 * FLARE * mid, 0.04)), 4.0, shade.samples);
+  let ds = length3 / steps;
+  for (var i = 0.0; i < steps; i += 1.0) {
+    if (out.through < 0.01) {
+      break;
+    }
+    let x = mix(start, end, (i + 0.5 + 0.55 * (jitter - 0.5)) / steps);
+    let r = radiusOf(x);
+    let half = FLARE * r;
+    let height = x.z / half;
+    let n = smoothstep(0.36, 0.66, turbulence(r, atan2(x.y, x.x), height));
+    // Turbulent gas billows: denser patches stand taller.
+    let puff = height / (0.35 + 0.8 * n);
+    let density = surfaceDensity(r) * exp(-0.5 * puff * puff) * (0.04 + 1.8 * n * n * n);
+    if (density < 0.002) {
+      continue;
+    }
+    let tau = density * DEPTH * ds / (2.5 * half);
+    let g = mix(1.0, shift(max(r, shade.isco), lambda, eCam), shade.physics);
+    let kelvin = shade.peakKelvin * temperature(r) * g;
+    let absorbed = 1.0 - exp(-tau);
+    out.emitted += glow(kelvin) * (0.12 + 1.9 * n * n) * absorbed * out.through;
+    out.through *= 1.0 - absorbed;
+  }
+  return out;
+}
 
 fn hash(p: vec3f) -> f32 {
   var q = fract(p * 0.1031);
@@ -22,83 +140,16 @@ fn hash(p: vec3f) -> f32 {
   return fract((q.x + q.y) * q.z);
 }
 
-fn noise(p: vec3f) -> f32 {
-  let i = floor(p);
-  let f = fract(p);
-  let u = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(mix(hash(i), hash(i + vec3f(1, 0, 0)), u.x), mix(hash(i + vec3f(0, 1, 0)), hash(i + vec3f(1, 1, 0)), u.x), u.y),
-    mix(mix(hash(i + vec3f(0, 0, 1)), hash(i + vec3f(1, 0, 1)), u.x), mix(hash(i + vec3f(0, 1, 1)), hash(i + vec3f(1, 1, 1)), u.x), u.y),
-    u.z,
-  );
-}
-
-fn fbm(p: vec3f) -> f32 {
-  var sum = 0.0;
-  var amplitude = 0.5;
-  var q = p;
-  for (var i = 0; i < 4; i++) {
-    sum += amplitude * noise(q);
-    q = q * 2.03 + 7.1;
-    amplitude *= 0.5;
-  }
-  return sum / 0.9375;
-}
-
-/** Gas streaks carried around at the orbital rate of their radius. */
-fn streaks(r: f32, phi: f32, age: f32) -> f32 {
-  let angle = phi - age * FLOW / (r * sqrt(r) + shade.spin);
-  let ring = vec2f(cos(angle), sin(angle));
-  // Warp the radius so the bands break up into filaments instead of even grooves.
-  let warp = fbm(vec3f(ring * 3.0, r * 0.45)) - 0.5;
-  let clumps = fbm(vec3f(ring * 6.0, r * 1.1 + warp * 3.0));
-  let bands = fbm(vec3f(ring * 1.4, r * 1.25 + warp * 2.0 + 31.0));
-  return mix(bands, clumps, 0.45);
-}
-
-/** Two phases crossfaded so differential rotation never winds the pattern into noise. */
-fn turbulence(r: f32, phi: f32) -> f32 {
-  let a = fract(shade.time / PERIOD);
-  let b = fract(a + 0.5);
-  let weight = abs(1.0 - 2.0 * a);
-  return mix(streaks(r, phi, (a - 0.5) * PERIOD), streaks(r + 13.0, phi, (b - 0.5) * PERIOD), weight);
-}
-
-/** Returns premultiplied emission and coverage. */
-fn disk(hit: vec4f) -> vec4f {
-  if (hit.w < 0.5) {
-    return vec4f(0.0);
-  }
-  let r = hit.x;
-  let u = clamp((r - shade.isco) / (shade.diskOuter - shade.isco), 0.0, 1.0);
-  let n = smoothstep(0.28, 0.72, turbulence(r, hit.y));
-  let edge = smoothstep(0.0, 0.04, u) * (1.0 - smoothstep(0.55, 1.0, u));
-  let alpha = clamp(edge * (0.45 + 0.75 * n), 0.0, 0.97);
-
-  var color = mix(vec3f(1.0, 0.84, 0.62), vec3f(1.0, 0.52, 0.19), smoothstep(0.0, 0.4, u));
-  color = mix(color, vec3f(0.55, 0.18, 0.05), smoothstep(0.4, 1.0, u));
-  var light = 3.2 * pow(shade.isco / r, 1.4) * (0.25 + 1.5 * n * n);
-
-  if (shade.physics > 0.5) {
-    let g = hit.z;
-    color = mix(color, vec3f(0.62, 0.76, 1.0), clamp((g - 1.0) * 2.2, 0.0, 0.9));
-    color = mix(color, vec3f(0.6, 0.1, 0.02), clamp((1.0 - g) * 1.8, 0.0, 0.85));
-    light *= g * g * g;
-  }
-  return vec4f(color * light * alpha, alpha);
-}
-
 fn starLayer(direction: vec3f, scale: f32, density: f32) -> vec3f {
   let p = direction * scale;
   let cell = floor(p);
-  let chance = hash(cell);
-  if (chance > density) {
+  if (hash(cell) > density) {
     return vec3f(0.0);
   }
   let centre = cell + 0.25 + 0.5 * vec3f(hash(cell + 1.7), hash(cell + 4.3), hash(cell + 9.1));
-  let glow = smoothstep(0.22, 0.0, length(p - centre));
+  let spot = smoothstep(0.22, 0.0, length(p - centre));
   let tint = mix(vec3f(0.7, 0.8, 1.0), vec3f(1.0, 0.85, 0.65), hash(cell + 2.9));
-  return tint * glow * (0.15 + 2.0 * pow(hash(cell + 5.5), 6.0));
+  return tint * spot * (0.15 + 2.0 * pow(hash(cell + 5.5), 6.0));
 }
 
 fn stars(direction: vec3f) -> vec3f {
@@ -111,15 +162,25 @@ fn stars(direction: vec3f) -> vec3f {
 }
 
 @fragment fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
-  let texel = vec2i(position.xy);
-  let sky = textureLoad(gSky, texel, 0);
-  var color = vec3f(0.0);
-  if (sky.w > 0.5) {
-    color = stars(normalize(sky.xyz));
+  let at = vec2i(position.xy);
+  let header = textureLoad(rays, at, 0, 0);
+  let lambda = header.x;
+  let eCam = header.y;
+  let count = i32(header.z + 0.5);
+  let jitter = fract(52.9829189 * fract(dot(position.xy, vec2f(0.06711056, 0.00583715))));
+
+  var light = Light(vec3f(0.0), 1.0);
+  for (var k = 0; k < count; k++) {
+    let start = textureLoad(rays, at, 2 + 2 * k, 0).xyz;
+    let end = textureLoad(rays, at, 3 + 2 * k, 0).xyz;
+    light = march(light, start, end, lambda, eCam, jitter);
   }
-  let back = disk(textureLoad(gHit2, texel, 0));
-  color = back.rgb + color * (1.0 - back.a);
-  let front = disk(textureLoad(gHit1, texel, 0));
-  color = front.rgb + color * (1.0 - front.a);
+
+  var color = light.emitted;
+  if (header.w > 0.5) {
+    // Starlight falling towards the camera arrives slightly blueshifted.
+    let boost = mix(1.0, eCam * eCam * eCam, shade.physics);
+    color += stars(normalize(textureLoad(rays, at, 1, 0).xyz)) * boost * light.through;
+  }
   return vec4f(color, 1.0);
 }

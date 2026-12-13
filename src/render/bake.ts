@@ -1,37 +1,55 @@
-import { effect, target } from "vgpu";
-import { horizonRadius, iscoRadius } from "../physics/kerr";
+import { compute, texture } from "vgpu";
+import { horizonRadius } from "../physics/kerr";
+import { cameraCovectors, cameraFrame } from "../physics/observer";
 import bakeShader from "./bake.wgsl";
 import { cameraBasis, viewScale, type Orbit } from "./camera";
 
 export const DISK_OUTER = 20;
+const LAYERS = 8;
 
-type Gpu = Parameters<typeof target>[0];
+type Gpu = Parameters<typeof texture>[0];
 
-/** Ray-traces the view once into a G-buffer of disk hits and sky directions. */
+/** Ray-traces the view once: redshift constants, sky direction and passes through the disk layer. */
 export function createBake(gpu: Gpu, size: readonly [number, number]) {
-  const buffer = target(gpu, {
-    size,
-    colors: [{ format: "rgba16float" }, { format: "rgba16float" }, { format: "rgba16float" }],
-  });
-  const pass = effect(gpu, bakeShader);
+  const create = (s: readonly [number, number]) =>
+    texture(gpu, {
+      kind: "2d-array",
+      size: [s[0], s[1]],
+      layers: LAYERS,
+      format: "rgba16float",
+      usage: ["storage_binding", "texture_binding", "copy_src"],
+    });
+  const pass = compute(gpu, bakeShader);
+  let [width, height] = size;
+  let rays = create(size);
 
   return {
-    target: buffer,
+    get texture() {
+      return rays;
+    },
+    resize(next: readonly [number, number]) {
+      if (next[0] === width && next[1] === height) return;
+      [width, height] = next;
+      rays.destroy();
+      rays = create(next);
+    },
     render(orbit: Orbit, spin: number) {
       const { position, forward, right, up } = cameraBasis(orbit);
-      const aspect = buffer.size[0] / buffer.size[1];
+      const covectors = cameraCovectors(cameraFrame(position, { right, up, forward }, spin), spin);
+      const aspect = width / height;
       const t = viewScale(orbit, aspect);
       pass.set({
         bake: {
-          position, forward, right, up,
+          position,
           spin,
-          isco: iscoRadius(spin),
+          ...covectors,
+          view: [t * aspect, t],
           rPlus: horizonRadius(spin),
           diskOuter: DISK_OUTER,
-          view: [t * aspect, t],
         },
+        rays,
       });
-      pass.draw(buffer);
+      pass.dispatch(Math.ceil(width / 8), Math.ceil(height / 8));
     },
   };
 }

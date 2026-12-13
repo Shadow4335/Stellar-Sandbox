@@ -1,9 +1,12 @@
-import { effect, frame, sampler, target } from "vgpu";
+import { compute, effect, frame, sampler, storage, target, texture } from "vgpu";
+import { blackbodyTable } from "../physics/blackbody";
+import { temperatureProfile } from "../physics/disk";
 import { iscoRadius } from "../physics/kerr";
 import { createBake, DISK_OUTER } from "./bake";
 import bloomShader from "./bloom.wgsl";
 import { clampOrbit, defaultOrbit, type Orbit } from "./camera";
 import compositeShader from "./composite.wgsl";
+import noiseShader from "./noise.wgsl";
 import shadeShader from "./shade.wgsl";
 
 export type Look = "film" | "physics";
@@ -18,6 +21,9 @@ export interface Settings {
 const SCALE: Record<Quality, number> = { low: 0.5, medium: 0.75, high: 1 };
 const DRAG_SCALE = 0.35;
 const LEVELS = 5;
+/** Most samples taken along one pass through the disk. */
+const SAMPLES: Record<Quality, number> = { low: 7, medium: 14, high: 26 };
+const PEAK_KELVIN = 4600;
 
 type Gpu = Parameters<typeof target>[0];
 type Output = ReturnType<typeof target>;
@@ -37,10 +43,30 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
   const composite = effect(gpu, compositeShader);
   const linear = sampler(gpu, { minFilter: "linear", magFilter: "linear" });
 
+  const lattice = texture(gpu, {
+    kind: "3d",
+    size: [64, 64, 64],
+    format: "rgba8unorm",
+    usage: ["storage_binding", "texture_binding"],
+  });
+  compute(gpu, noiseShader, { set: { lattice } }).dispatch(16, 16, 16);
+  const wrap = sampler(gpu, {
+    minFilter: "linear",
+    magFilter: "linear",
+    addressModeU: "repeat",
+    addressModeV: "repeat",
+    addressModeW: "repeat",
+  });
+  const profile = storage(gpu, 256 * 4, "read");
+  const colours = storage(gpu, 256 * 16, "read");
+  colours.write(blackbodyTable(256, 800, 20000) as Float32Array<ArrayBuffer>);
+  let profileSpin = -1;
+  shade.set({ lattice, wrap, profile, colours });
+
   function rebuild() {
     const scale = SCALE[settings.quality] * (dragging ? Math.min(1, DRAG_SCALE / SCALE[settings.quality]) : 1);
     const size = [Math.max(2, Math.round(width * scale)), Math.max(2, Math.round(height * scale))] as const;
-    bake.target.resize(size);
+    bake.resize(size);
     scene.resize(size);
     let source = scene;
     levels.forEach((level, i) => {
@@ -54,8 +80,11 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
     });
 
     bake.render(orbit, settings.spin);
-    const [gHit1, gHit2, gSky] = bake.target.colors;
-    shade.set({ gHit1, gHit2, gSky });
+    shade.set({ rays: bake.texture });
+    if (profileSpin !== settings.spin) {
+      profile.write(temperatureProfile(settings.spin, 256) as Float32Array<ArrayBuffer>);
+      profileSpin = settings.spin;
+    }
     const [b1, b2, b3, b4, b5] = levels.map((l) => l.color);
     composite.set({ scene: scene.color, b1, b2, b3, b4, b5, samp: linear });
   }
@@ -89,6 +118,8 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
           isco: iscoRadius(settings.spin),
           diskOuter: DISK_OUTER,
           physics: settings.look === "physics" ? 1 : 0,
+          samples: SAMPLES[settings.quality],
+          peakKelvin: PEAK_KELVIN,
         },
       });
       frame(gpu, (f) => {

@@ -68,3 +68,9 @@ export function frameRay(frame: Frame, n: Vec3, a: number): { x: Vec3; p: Vec3; 
   const energy = -cov[0];
   return { x: [...frame.pos], p: [cov[1] / energy, cov[2] / energy, cov[3] / energy], eCam: 1 / energy };
 }
+
+/** The frame with indices lowered, so a shader can build photon momenta by addition alone. */
+export function cameraCovectors(frame: Frame, a: number) {
+  const down = (v: Vec4) => lower(v, frame.pos, -a);
+  return { u: down(frame.u), right: down(frame.e[0]), up: down(frame.e[1]), forward: down(frame.e[2]) };
+}

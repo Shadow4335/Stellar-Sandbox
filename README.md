@@ -30,8 +30,8 @@ without WebGPU.
 
 The Sun, eight planets and seven large moons on their Keplerian orbits (JPL J2000 elements), starting
 from today. **Visible** scale squeezes distances (square root of AU) and enlarges bodies; **Real** shows
-true distances and sizes, with a dot and label for anything too small to see. Click a body for facts from
-NASA's fact sheets. Speed, pause, reset and hand control sit underneath. Moon
+true distances and sizes, with a dot and label for anything too small to see. The camera cannot enter any body. Click a body
+for facts from NASA's fact sheets. Speed, pause, reset and hand control sit underneath. Moon
 orbits are approximate, and the Sun casts no eclipses. The Sun and planets turn no faster than 0.12
 days per second, so their surfaces do not flicker.
 

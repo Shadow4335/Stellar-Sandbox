@@ -12,6 +12,10 @@ export interface SolarCamera {
 const DEG = Math.PI / 180;
 export const MIN_DISTANCE = 1e-5;
 export const MAX_DISTANCE = 200;
+/** How close the camera may come to any body's centre, in its radii. */
+export const CLEARANCE = 1.4;
+/** How close zooming goes to the body looked at: near enough to fill the height, with its edge still in view. */
+export const ZOOM_STOP = 2;
 export const defaultCamera: SolarCamera = { azimuth: -90 * DEG, elevation: 32 * DEG, distance: 40, fov: 45 * DEG, target: [0, 0, 0] };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
@@ -63,3 +67,26 @@ export const zoomBy = (c: SolarCamera, factor: number, min = MIN_DISTANCE): Sola
   ...c,
   distance: clamp(c.distance * factor, min, MAX_DISTANCE),
 });
+
+/**
+ * The camera moved, if need be, to stay outside every body. It takes the shortest way out, so a moon
+ * passing by is slid around rather than jumped over, and it still looks at the same target.
+ */
+export function solid(c: SolarCamera, bodies: readonly { center: Vec3; radius: number }[]): SolarCamera {
+  // Measured from the target, which keeps specks far from the Sun exact.
+  let at = basis(c).offset;
+  let moved = false;
+  for (const { center, radius } of bodies) {
+    const from = center.map((v, i) => v - c.target[i]) as Vec3;
+    const out = at.map((v, i) => v - from[i]) as Vec3;
+    const length = Math.hypot(...out);
+    const least = radius * CLEARANCE;
+    if (length >= least * (1 - 1e-9)) continue;
+    const way: Vec3 = length > 0 ? [out[0] / length, out[1] / length, out[2] / length] : [0, 0, 1];
+    at = from.map((v, i) => v + way[i] * least) as Vec3;
+    moved = true;
+  }
+  if (!moved) return c;
+  const distance = Math.hypot(...at);
+  return { ...c, distance, azimuth: Math.atan2(at[1], at[0]), elevation: Math.asin(at[2] / distance) };
+}

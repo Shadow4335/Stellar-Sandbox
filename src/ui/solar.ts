@@ -1,7 +1,9 @@
 /** The Solar System tab: time, scale, camera, picking and the facts panel. */
 import { surface, type init } from "vgpu";
 import { BODIES } from "../solar/bodies";
-import { defaultCamera, MAX_DISTANCE, orbitBy, project, zoomBy, type SolarCamera } from "../solar/camera";
+import {
+  defaultCamera, MAX_DISTANCE, MIN_DISTANCE, orbitBy, project, solid, ZOOM_STOP, zoomBy, type SolarCamera,
+} from "../solar/camera";
 import { FACTS, type Facts } from "../solar/facts";
 import { daysSinceJ2000, layout, paths, type Placed } from "../solar/orbits";
 import { pick } from "../solar/pick";
@@ -59,10 +61,13 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
   // A flight towards the selected body: where it started, and how far along it is.
   let flight = { from: camera.target, distance: camera.distance, to: camera.distance, t: 1 };
   let placed: Placed[] = layout(days, mix);
+  // What is on screen: `camera`, held outside every body.
+  let view = camera;
   let stale = true;
 
   const radiusOf = (i: number | null) => (i === null ? 0 : placed[i].radius);
-  const closest = () => Math.max(radiusOf(selected) * 1.4, 1e-5);
+  /** The nearest the body being looked at allows; the Sun is at the centre when none is chosen. */
+  const closest = () => (flight.t < 1 ? MIN_DISTANCE : Math.max(radiusOf(selected ?? 0) * ZOOM_STOP, MIN_DISTANCE));
 
   function fly(to: number | null, distance: number) {
     selected = to;
@@ -139,7 +144,7 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
     if (!pressed || Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) > 5) return;
     const box = canvas.getBoundingClientRect();
     const uv: [number, number] = [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height];
-    const hit = pick(camera, uv, box, placed, mix > 0.5 ? 12 : 6);
+    const hit = pick(view, uv, box, placed, mix > 0.5 ? 12 : 6);
     if (hit !== null) select(hit);
   });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
@@ -194,7 +199,7 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
     const box = canvas.getBoundingClientRect();
     const shown: [number, number][] = [];
     placed.forEach((p, i) => {
-      const uv = mix > 0.5 ? project(camera, p.center, box.width / box.height) : null;
+      const uv = mix > 0.5 ? project(view, p.center, box.width / box.height) : null;
       const x = uv ? uv[0] * box.width : 0, y = uv ? uv[1] * box.height : 0;
       // Bodies come parents first, so a moon sitting on its planet loses the label.
       const visible = !!uv && x > 0 && y > 0 && x < box.width && y < box.height &&
@@ -238,10 +243,12 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
         distance: Math.min(flight.distance ** (1 - k) * flight.to ** k, MAX_DISTANCE),
       };
     } else {
-      camera = { ...camera, target };
+      // A change of scale can grow the Sun past where the camera was.
+      camera = { ...camera, target, distance: Math.max(camera.distance, closest()) };
     }
+    view = solid(camera, placed);
     // Surfaces drift in step with the spin clock, so they freeze when paused.
-    renderer!.draw({ camera, placed, paths: paths(days), mix: eased, time: (spinDays * 8) % 1000 });
+    renderer!.draw({ camera: view, placed, paths: paths(days), mix: eased, time: (spinDays * 8) % 1000 });
     updateLabels();
     const date = new Date(Date.UTC(2000, 0, 1, 12) + days * 86_400_000);
     const text = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

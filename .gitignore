@@ -3,3 +3,5 @@ node_modules/
 dist/
 *.png
 public/mediapipe/wasm/
+# Images the site serves must reach the repository; *.png above is for screenshots.
+!public/**/*.png

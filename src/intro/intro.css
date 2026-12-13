@@ -1,0 +1,116 @@
+/* The opening sequence. intro.ts draws the story; this dresses the words and the doors. */
+#intro {
+  position: fixed; inset: 0; z-index: 10; overflow: hidden; color: var(--ink); background: #07070c;
+}
+#intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#intro p, #intro h2 { margin: 0; }
+
+.intro-caption {
+  position: absolute; inset: auto 24px 11vh; text-align: center; color: var(--cream); pointer-events: none;
+  font: italic 300 clamp(20px, 2.8vw, 30px)/1.4 var(--reading); text-shadow: 0 0 18px #000, 0 0 4px #000;
+}
+
+/* The gate: one point of light, waiting to be pressed. A press is also what lets a browser play sound. */
+.intro-gate { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 26px; }
+#intro.gate .intro-gate { display: flex; }
+#intro .begin, #intro .quiet {
+  background: none; border: 0; font: 10px var(--mono); letter-spacing: 0.34em; text-transform: uppercase;
+}
+#intro .begin {
+  display: grid; justify-items: center; gap: 30px; padding: 20px 30px; border-radius: 24px; font-size: 13px;
+}
+#intro .begin:hover { translate: none; box-shadow: none; }
+#intro .quiet { color: var(--dim); }
+.begin span {
+  position: relative; width: 14px; height: 14px; border-radius: 50%; background: var(--cream);
+  box-shadow: 0 0 22px 7px #f0d3bcaa, 0 0 70px 24px #c49a8c44; transition: scale 0.5s var(--ease);
+}
+.begin span::before, .begin span::after {
+  content: ""; position: absolute; inset: -22px; border: 1px solid var(--apricot); border-radius: 50%;
+  opacity: 0; animation: beckon 2.8s ease-out infinite;
+}
+.begin span::after { animation-delay: 1.4s; }
+.begin:hover span, .begin:focus-visible span { scale: 1.35; }
+@keyframes beckon { from { opacity: 0.8; scale: 0.3; } to { opacity: 0; scale: 1.8; } }
+
+/* Arrival: the name, then the two doors. */
+.intro-arrival {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 34px; padding: 24px; text-align: center; visibility: hidden;
+}
+#intro.arrived .intro-arrival { visibility: visible; }
+#intro.arrived .intro-caption, #intro.arrived .skip { display: none; }
+.intro-arrival h2 {
+  font: 500 clamp(24px, 5vw, 46px)/1.2 var(--display); letter-spacing: 0.38em; margin-right: -0.38em;
+  text-transform: uppercase;
+}
+.intro-arrival h2 span:last-child { font-weight: 300; color: var(--ink-2); }
+.intro-arrival .ask { margin-top: -20px; color: var(--ink-2); font: italic 300 19px var(--reading); }
+.doors { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
+#intro.arrived h2 { animation: intro-title 1.1s var(--ease) both; }
+#intro.arrived .ask { animation: rise 0.6s var(--ease) both 0.35s; }
+#intro.arrived .door { animation: rise 0.7s var(--ease) backwards 0.45s; }
+#intro.arrived .door + .door { animation-delay: 0.6s; }
+@keyframes intro-title { from { opacity: 0; filter: blur(8px); } }
+
+#intro .door {
+  --glow: #f0d3bc;
+  display: grid; justify-items: center; gap: 16px; width: 238px; padding: 26px 16px 20px; border-radius: 28px;
+  border: 1px solid var(--line-2); background: var(--panel); backdrop-filter: blur(16px);
+  font: 500 12px var(--mono); letter-spacing: 0.22em; text-transform: uppercase; white-space: nowrap;
+  transition: translate 0.4s var(--ease), box-shadow 0.4s var(--ease), border-color 0.4s;
+}
+#intro .door[data-enter="solar"] { --glow: #b8c3e6; }
+#intro .door:hover, #intro .door:focus-visible {
+  translate: 0 -6px; border-color: var(--glow);
+  box-shadow: 0 0 44px color-mix(in srgb, var(--glow) 38%, transparent), inset 0 0 34px color-mix(in srgb, var(--glow) 14%, transparent);
+}
+.portal { position: relative; display: block; width: 128px; height: 128px; transition: scale 0.5s var(--ease); }
+.door:hover .portal, .door:focus-visible .portal { scale: 1.1; }
+.portal i, .portal b, .portal s { position: absolute; border-radius: 50%; text-decoration: none; }
+
+/* A pocket black hole: its shadow, the bent light around it, and the disk across it. */
+.hole i {
+  inset: 26px; background: #000;
+  box-shadow: 0 0 0 2px var(--apricot), 0 0 0 7px #e6bfa833, 0 0 34px 10px #c49a8c88;
+}
+.hole b {
+  inset: 56px -2px 52px; background: linear-gradient(90deg, #c49a8c00, var(--apricot) 22%, var(--cream), var(--apricot) 78%, #c49a8c00);
+  box-shadow: 0 0 16px #f0d3bc88;
+}
+.hole s {
+  inset: 2px; border: 1px dashed #f0d3bc55; animation: orbit 14s linear infinite;
+}
+
+/* A pocket solar system: the Sun and two worlds. */
+.sol i {
+  inset: 44px; background: radial-gradient(circle at 38% 34%, #fff6dc, #ffc56b 45%, #e0782c);
+  box-shadow: 0 0 30px 8px #ffb45a66;
+}
+.sol b, .sol s { border: 1px solid #b8c3e655; animation: orbit 5s linear infinite; }
+.sol b { inset: 24px; }
+.sol s { inset: 2px; animation-duration: 11s; }
+.sol b::after, .sol s::after {
+  content: ""; position: absolute; left: 50%; top: -5px; width: 9px; height: 9px; margin-left: -4px;
+  border-radius: 50%; background: #9fc4e8;
+}
+.sol s::after { top: -7px; width: 13px; height: 13px; margin-left: -6px; background: #d9a577; }
+.door:hover .portal s, .door:hover .portal b { animation-duration: 2.4s; }
+
+#intro .skip {
+  position: absolute; right: 24px; bottom: 16px; background: none; color: var(--dim);
+  font: 10px var(--mono); letter-spacing: 0.24em; text-transform: uppercase;
+}
+
+/* Through the door. */
+#intro.leaving { opacity: 0; pointer-events: none; transition: opacity 0.7s ease 0.4s; }
+#intro.leaving .intro-arrival { scale: 1.5; opacity: 0; filter: blur(8px); transition: all 0.6s ease-in; }
+
+@media (max-width: 560px) {
+  .intro-arrival { gap: 22px; }
+  .intro-arrival .ask { margin-top: -12px; }
+  .doors { gap: 14px; }
+  #intro .door { grid-template-columns: 76px 1fr; align-items: center; justify-items: start; width: min(300px, 86vw); padding: 14px 18px; gap: 16px; }
+  .portal { width: 128px; height: 128px; zoom: 0.6; }
+  #intro .skip { right: 8px; }
+}

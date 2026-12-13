@@ -1,4 +1,6 @@
 import { init } from "vgpu";
+import { mountMusic } from "./audio/music";
+import { mountIntro } from "./intro/intro";
 import { dress } from "./ui/dress";
 import { mountPill } from "./ui/pill";
 import { mountSim } from "./ui/sim";
@@ -20,6 +22,7 @@ const views = gpu.then((device) => ({
 const pill = mountPill(document.querySelector("#sim")!);
 // After the pill, so the explainer's sliders exist.
 dress();
+mountMusic(document.querySelector("#music")!);
 
 function show(name: View) {
   for (const tab of tabs) {
@@ -37,7 +40,13 @@ function show(name: View) {
 }
 
 for (const tab of tabs) tab.addEventListener("click", () => show(tab.id.slice(4) as View));
-// Old links to the explainer tab open its panel.
+// A link to a view goes straight to it. The bare address opens with the intro, and no view draws until a
+// door is chosen. Old links to the explainer tab open its panel.
+const intro = document.querySelector<HTMLElement>("#intro")!;
 const wantsExplainer = location.hash === "#explainer";
-show(location.hash === "#solar" ? "solar" : "sim");
+if (location.hash === "") mountIntro(intro, show);
+else {
+  intro.remove();
+  show(location.hash === "#solar" ? "solar" : "sim");
+}
 if (wantsExplainer) pill.open();

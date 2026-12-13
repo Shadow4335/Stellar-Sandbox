@@ -6,10 +6,31 @@
     <title>Stellar Sandbox: a black hole and a solar system to fly around</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2710%27 fill=%27%23000%27 stroke=%27%23ffcf8a%27 stroke-width=%273%27/%3E%3Cpath d=%27M1 18h30%27 stroke=%27%23c8661f%27 stroke-width=%273%27/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/intro/intro.css" />
   </head>
   <body>
+    <div id="intro" role="dialog" aria-label="Welcome to Stellar Sandbox">
+      <canvas aria-hidden="true"></canvas>
+      <p class="intro-caption" aria-live="polite"></p>
+      <div class="intro-gate">
+        <button type="button" class="begin"><span aria-hidden="true"></span>Begin</button>
+        <button type="button" class="quiet">Begin without sound</button>
+      </div>
+      <div class="intro-arrival">
+        <h2><span>Stellar</span> <span>Sandbox</span></h2>
+        <p class="ask">Where to, traveller?</p>
+        <div class="doors">
+          <button type="button" class="door" data-enter="sim">
+            <span class="portal hole" aria-hidden="true"><s></s><i></i><b></b></span>Enter Gargantua</button>
+          <button type="button" class="door" data-enter="solar">
+            <span class="portal sol" aria-hidden="true"><s></s><b></b><i></i></span>Enter Sol System</button>
+        </div>
+      </div>
+      <button type="button" class="skip">Skip intro</button>
+    </div>
     <header>
       <h1><span class="mark" aria-hidden="true"></span>Stellar <span class="thin">Sandbox</span></h1>
+      <button type="button" id="music" title="Music" aria-pressed="false">Music</button>
       <label class="quality"><span>Quality</span>
         <select name="quality" form="controls">
           <option value="low">Low</option>

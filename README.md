@@ -19,6 +19,9 @@ without WebGPU.
 - **As filmed** leaves out the colour and brightness shifts, as the film did. **With physics** adds them.
 - **Spin** runs from 0 to 0.999 and opens at 0.6, the value used for the film's pictures.
 - **Pause**, **Turbulence**, **Infall** and **Drop a clump** steer the gas.
+- **Hand control** uses the camera: pinch thumb to index and move to pan and tilt; pinch with both
+  hands and spread them to zoom. Tracking runs in the browser and sends nothing out. Keep
+  `@mediapipe/tasks-vision` at 0.10.35: 1.4.0 posts usage logs to Google.
 - **Quality** sets the render resolution. Dragging always renders at reduced resolution.
 
 ## How it works

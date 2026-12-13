@@ -1,6 +1,7 @@
 import { init, surface } from "vgpu";
 import { clampOrbit, defaultOrbit, orbitByDrag, zoomBy, type Orbit } from "../render/camera";
 import { createRenderer, type Look, type Quality } from "../render/renderer";
+import { mountHandControl } from "./hand";
 
 const CAPTIONS: Record<Look, string> = {
   film: "As filmed: the disk looks the same on both sides, because the film left out what its motion does to light.",
@@ -101,6 +102,11 @@ export async function mountSim(root: HTMLElement): Promise<Sim> {
     move(keys[e.key]());
   });
 
+  const hands = mountHandControl(root, {
+    drag: (dx, dy) => move(orbitByDrag(orbit, dx, dy)),
+    zoom: (factor) => move(zoomBy(orbit, factor)),
+  });
+
   const sync = () => {
     const data = new FormData(form);
     const look = data.get("look") as Look;
@@ -133,19 +139,24 @@ export async function mountSim(root: HTMLElement): Promise<Sim> {
   const tick = (now: number) => {
     if (!paused) time += Math.min((now - last) / 1000, 0.1);
     last = now;
+    hands.update(now);
     renderer.frame(time);
     handle = requestAnimationFrame(tick);
   };
   const setActive = (active: boolean) => {
     if (active === running) return;
     running = active;
-    if (!active) return cancelAnimationFrame(handle);
+    if (!active) {
+      hands.stop();
+      return cancelAnimationFrame(handle);
+    }
     last = performance.now();
     handle = requestAnimationFrame(tick);
   };
 
   void gpu.lost.then(() => {
     setActive(false);
+    form.querySelector<HTMLButtonElement>("#hand")!.disabled = true;
     running = true; // keep tab switches from restarting a dead renderer
     showMessage("The graphics device was lost. Reload the page to start again.");
   });

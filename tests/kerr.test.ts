@@ -49,7 +49,7 @@ describe("traceRay", () => {
     expect(Math.abs(hamiltonian(start.x, start.p, a))).toBeLessThan(1e-9);
     const out = traceRay(pos, tilted, a, { recordPath: true });
     expect(out.outcome).toBe("escaped");
-    expect(out.maxDrift).toBeLessThan(1e-3);
+    expect(out.maxDrift).toBeLessThan(1e-5);
   });
 
   test("a ray at the disk records an equatorial hit inside the disk", () => {

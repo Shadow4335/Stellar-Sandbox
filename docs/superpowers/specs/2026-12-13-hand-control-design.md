@@ -29,7 +29,7 @@ Orbit and zoom the black hole with a hand in front of the built-in camera, witho
 - Joystick (hand off-centre keeps turning): less tiring, but drifts and stays blurry while turning.
 
 Tracking library (builder's call): MediaPipe Hand Landmarker, 21 points per hand, about 8 MB model
-plus about 9 MB runtime. TensorFlow.js hand pose adds weight around the same model; hand-written
+plus about 11 MB runtime. TensorFlow.js hand pose adds weight around the same model; hand-written
 motion tracking cannot find a pinch reliably.
 
 ## Non-goals

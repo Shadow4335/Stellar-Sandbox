@@ -30,7 +30,7 @@ export function mountSim(root: HTMLElement, gpu: Gpu | null): Sim {
   if (!gpu) {
     form.hidden = true;
     showMessage(
-      "This simulation needs WebGPU. Open it in a current version of Chrome or Edge. The explainer tab works without it.",
+      "This simulation needs WebGPU. Open it in a current version of Chrome or Edge. The explainer still works without it.",
     );
     return idle;
   }
@@ -43,7 +43,7 @@ export function mountSim(root: HTMLElement, gpu: Gpu | null): Sim {
   } catch (error) {
     console.error(error);
     form.hidden = true;
-    showMessage("This graphics card could not set up the simulation. The explainer tab works without it.");
+    showMessage("This graphics card could not set up the simulation. The explainer still works without it.");
     return idle;
   }
   screen.onResize(({ width, height }) => renderer.resize(width, height));

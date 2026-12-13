@@ -39,7 +39,7 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
     return idle;
   };
   if (!gpu) {
-    return fail("The solar system view needs WebGPU. Open it in a current version of Chrome or Edge. The explainer tab works without it.");
+    return fail("The solar system view needs WebGPU. Open it in a current version of Chrome or Edge. The explainer on the Simulation tab works without it.");
   }
 
   const labels = BODIES.map((b) => {
@@ -274,7 +274,7 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
         build();
       } catch (error) {
         console.error(error);
-        fail("This graphics card could not set up the solar system. The explainer tab works without it.");
+        fail("This graphics card could not set up the solar system. The explainer on the Simulation tab works without it.");
         return;
       }
     }

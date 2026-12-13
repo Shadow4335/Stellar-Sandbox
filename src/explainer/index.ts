@@ -11,24 +11,24 @@ const PAGE = `
     back out. Black holes are described by just their mass, spin and electric charge, and real ones
     carry almost no charge.</p>
 
-  <section><h2>The parts</h2><p>Pick a part to see what it does.</p><div id="anatomy"></div></section>
+  <section data-topic="parts"><h2>The parts</h2><p>Pick a part to see what it does.</p><div id="anatomy"></div></section>
 
-  <section><h2>Bending light</h2>
+  <section data-topic="light"><h2>Bending light</h2>
     <p>You are looking down on the hole's equator. Light enters from the left. Move the aim and watch
       what gravity does to it. With spin turned up, light travelling with the spin can pass much closer
       than light travelling against it.</p>
     <div id="rays"></div></section>
 
-  <section><h2>Why Gargantua has a halo</h2>
+  <section data-topic="halo"><h2>Why Gargantua has a halo</h2>
     <p>The disk is flat, like Saturn's rings. The loop over the top is the far side of that disk: its
       light would have gone upward, but gravity bends it over the hole and down to you. The loop underneath
       is the disk's bottom face, bent the same way.</p></section>
 
-  <section><h2>Slow clocks</h2>
+  <section data-topic="clocks"><h2>Slow clocks</h2>
     <p>Gravity slows time. The closer you hover to the horizon, the more the rest of the universe races ahead.</p>
     <div id="dilation"></div></section>
 
-  <section><h2>Would you be spaghettified?</h2>
+  <section data-topic="spaghetti"><h2>Would you be spaghettified?</h2>
     <p>Gravity pulls harder on your feet than your head. For a 1.8 m person falling into a non-spinning
       black hole, we count 10 g of stretch as fatal. Bigger holes are gentler at the edge.</p>
     <div id="spaghetti"></div></section>
@@ -38,15 +38,15 @@ const PAGE = `
       the inner edge and cooler further out, so its colour runs from near white to deep orange. A real disk
       around a black hole this size would be far hotter and shine mostly in ultraviolet; the simulation,
       like the film, turns the temperature down to about 4,600 K.</p>
-    <p>In the simulation tab the gas is alive. Inner rings lap outer ones, which smears any clump into a
+    <p>The gas behind this panel is alive. Inner rings lap outer ones, which smears any clump into a
       spiral streak. Press "Drop a clump" and watch it happen.</p></section>
 
-  <section><h2>What the film changed</h2>
+  <section data-topic="film"><h2>What the film changed</h2>
     <p>Gas in the disk moves at about half the speed of light. The side coming toward you should look
       bluer and far brighter, the side leaving redder and dimmer. The filmmakers found that lopsided image
       too confusing and left the effect out. The story also needs a very fast spin, but for the pictures
       they slowed it to 0.6, which keeps the shadow close to round.</p>
-    <p><a href="#" data-open-sim>Compare the two in the simulation</a></p></section>
+    <p><button type="button" data-physics>Show me the lopsided version</button></p></section>
 
   <section><h2>Fun facts</h2><dl>${FACTS.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join("")}</dl></section>
 

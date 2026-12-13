@@ -12,7 +12,6 @@
       <h1>Gargantua</h1>
       <nav role="tablist" aria-label="Views">
         <button role="tab" id="tab-sim" aria-controls="sim" aria-selected="true">Simulation</button>
-        <button role="tab" id="tab-explainer" aria-controls="explainer" aria-selected="false">Explainer</button>
         <button role="tab" id="tab-solar" aria-controls="solar" aria-selected="false">Solar System</button>
       </nav>
     </header>
@@ -20,6 +19,15 @@
     <main id="sim" role="tabpanel" aria-labelledby="tab-sim">
       <canvas tabindex="0" aria-label="Black hole view. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
       <p id="message" role="alert" hidden></p>
+      <button type="button" id="pill" aria-expanded="false" aria-controls="explainer">
+        <span class="orb" aria-hidden="true"><i></i></span>
+        <span class="sr-only">Explainer:</span>
+        <span data-question></span>
+      </button>
+      <aside id="explainer" aria-label="How a black hole works" hidden>
+        <button type="button" data-close aria-label="Close the explainer">×</button>
+        <div data-page></div>
+      </aside>
       <figure id="hand-view" hidden>
         <div><video muted playsinline></video><canvas></canvas></div>
         <figcaption aria-live="polite"></figcaption>
@@ -49,8 +57,6 @@
         <p id="caption" aria-live="polite"></p>
       </form>
     </main>
-
-    <main id="explainer" role="tabpanel" aria-labelledby="tab-explainer" hidden></main>
 
     <main id="solar" role="tabpanel" aria-labelledby="tab-solar" hidden>
       <canvas tabindex="0" aria-label="Solar system view. Click a body for facts. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>

@@ -1,7 +1,7 @@
 # Gargantua
 
 A live simulation of the black hole from *Interstellar*, built on [vgpu](https://vgpu.sh), with an
-interactive explainer about black holes. An independent project, not affiliated with the film.
+interactive explainer about black holes, opened from the floating pill on the simulation. An independent project, not affiliated with the film.
 
 ## Run it
 
@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-Open the printed address in a browser with WebGPU (a current Chrome or Edge). The explainer tab works
+Open the printed address in a browser with WebGPU (a current Chrome or Edge). The explainer works
 without WebGPU.
 
 ## Controls

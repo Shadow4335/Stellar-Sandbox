@@ -14,6 +14,9 @@ npm run dev
 Open the printed address in a browser with WebGPU (a current Chrome or Edge). The explainer works
 without WebGPU.
 
+On a first visit each view offers a short guided flight round its controls. The **?** button in the
+header replays it.
+
 ## Controls
 
 - Drag or arrow keys: orbit. Scroll, pinch or `+` / `-`: zoom.

@@ -1,0 +1,59 @@
+/* The first flight: everything dims but a lens of light, and a card in the poster's colours. */
+.tour { position: fixed; inset: 0; z-index: 9; overflow: hidden; --accent: var(--ember); animation: tour-in 0.6s ease; }
+.tour.solar { --accent: var(--ice); }
+@keyframes tour-in { from { opacity: 0; } }
+
+.tour-lens {
+  position: absolute; left: 50%; top: 50%; box-shadow: 0 0 0 200vmax #0a0d12c2, 0 0 34px #ff8a4c80;
+  border: 1px solid var(--sand); transition: all 0.8s var(--ease);
+}
+.tour-lens.dark { border-color: transparent; box-shadow: 0 0 0 200vmax #0a0d12d9; }
+/* A moon riding the rim, which therefore travels wherever the lens does. */
+.tour-lens i {
+  position: absolute; top: 0; left: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--ink);
+  box-shadow: 0 0 14px 4px var(--accent); offset-path: border-box; animation: lap 5s linear infinite;
+}
+.tour-lens.dark i { display: none; }
+
+.tour-path { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; pointer-events: none; }
+.tour-path path { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 1; }
+.tour-path path.fresh { animation: tour-draw 0.9s var(--ease) both 0.2s; }
+@keyframes tour-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+.tour-card {
+  position: absolute; left: 0; top: 0; width: min(340px, calc(100vw - 24px)); padding: 20px 22px 16px; overflow: hidden;
+  isolation: isolate; border: 1px solid transparent; border-radius: 26px; transition: translate 0.8s var(--ease);
+  background:
+    var(--grain) padding-box,
+    radial-gradient(ellipse 100% 60% at 0% 100%, #2c5a5c99, #0000 70%) padding-box,
+    linear-gradient(#141a22f5, #141a22f5) padding-box,
+    linear-gradient(210deg, var(--sand), var(--ember) 14%, var(--flare) 26%, var(--maroon) 40%, #ffffff29 56%, var(--teal)) border-box;
+}
+/* The sphere from the entry, rising out of the corner. */
+.tour-card::before {
+  content: ""; position: absolute; z-index: -1; width: 118px; aspect-ratio: 1; top: -46px; right: -34px; border-radius: 50%;
+  background: radial-gradient(circle at 26% 70%, var(--sand), var(--ember) 20%, var(--flare) 34%, var(--maroon) 47%, #233238 63%, #171c24 78%);
+  box-shadow: 0 0 46px #e8442c59;
+}
+.tour-card.fresh :is(h2, .tour-text) { animation: rise 0.55s var(--ease) both 0.15s; }
+.tour-card.fresh .tour-text { animation-delay: 0.28s; }
+.tour-count { margin: 0; color: var(--accent); font-size: 12px; }
+.tour-card h2 { margin: 4px 60px 8px 0; font-size: 28px; line-height: 1.1; }
+.tour-text { margin: 0; min-height: 4.5em; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+/* How far along the trajectory we are. */
+.tour-trail { display: flex; align-items: center; margin: 14px 0; padding: 0; list-style: none; }
+.tour-trail li { display: flex; flex: 1; align-items: center; }
+.tour-trail li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--line-2); transition: 0.4s; }
+.tour-trail li::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.tour-trail li:last-child { flex: none; }
+.tour-trail li:last-child::after { display: none; }
+.tour-trail li.on::before { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.tour-buttons { display: flex; gap: 8px; }
+.tour-buttons button { min-height: 40px; padding: 4px 16px; font-size: 13px; }
+.tour-buttons [data-skip] { margin-right: auto; border-color: transparent; color: var(--dim); }
+.tour-buttons [data-back]:disabled { display: none; }
+.tour-buttons [data-next] { border: 0; background: var(--beam); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour, .tour * { animation: none !important; transition: none !important; }
+}

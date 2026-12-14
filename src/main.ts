@@ -2,6 +2,7 @@ import { init } from "vgpu";
 import { mountMusic } from "./audio/music";
 import { mountIntro } from "./intro/intro";
 import { fetchMaps } from "./solar/maps";
+import { mountTour } from "./tour/tour";
 import { dress } from "./ui/dress";
 import { mountPill } from "./ui/pill";
 import { mountSim, type Sim } from "./ui/sim";
@@ -32,6 +33,7 @@ const pill = mountPill(document.querySelector("#sim")!);
 // After the pill, so the explainer's sliders exist.
 dress();
 mountMusic(document.querySelector("#music")!);
+const tour = mountTour(document.querySelector("#tour-button")!);
 
 function show(name: View) {
   for (const tab of tabs) {
@@ -44,6 +46,7 @@ function show(name: View) {
     // Stop the other first, so the camera is released before this view can ask for it.
     for (const [key, other] of Object.entries(views)) if (key !== name) other.setActive(false);
     view(name, device).setActive(true);
+    tour.offer(name);
   });
 }
 

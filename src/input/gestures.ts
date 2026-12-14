@@ -21,9 +21,11 @@ export interface GestureState {
 interface Grip {
   wrist: Point;
   from: Point;
-  /** Where the hand points, and how far it has turned since it pinched. Radians, clockwise. */
-  angle: number;
+  /** The palm as it was when it pinched, and how far it has turned since. Radians, clockwise. */
+  palm: Point[];
   turned: number;
+  /** How much of that turn the view has followed. */
+  shown: number;
   lock: "drag" | "turn" | null;
 }
 
@@ -32,6 +34,8 @@ export const idleState: GestureState = {
 };
 
 const WRIST = 0, THUMB_TIP = 4, INDEX_BASE = 5, INDEX_TIP = 8, MIDDLE_BASE = 9, PINKY_BASE = 17;
+/** The points that move as one piece: wrist, thumb root and the four knuckles. */
+const PALM = [WRIST, 1, INDEX_BASE, MIDDLE_BASE, 13, PINKY_BASE];
 // Thumb-to-index gap, in palm sizes: closer than PINCH starts one, wider than RELEASE ends it.
 const PINCH = 0.35;
 const RELEASE = 0.55;
@@ -52,8 +56,10 @@ const DRAG_LOCK = 0.06;
 const TURN_DEAD = (12 * Math.PI) / 180;
 /** View roll per radian of wrist turn: a wrist only goes so far. */
 const ROLL_GAIN = 2;
+/** Wavering smaller than this is not passed on to the view. */
+const TURN_TREMOR = 0.025;
 /** Seconds over which the hand's angle is smoothed. */
-const TURN_SMOOTHING = 0.06;
+const TURN_SMOOTHING = 0.1;
 // Milliseconds a change must last: entering a mode, or losing the pinch that holds one.
 const DELAY: Record<Mode, number> = { idle: 150, move: 90, zoom: 180 };
 /** Longer after zooming, because two hands rarely let go in the same instant. */
@@ -68,7 +74,7 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const nearest = (points: readonly Point[], to: Point) =>
   points.reduce<Point | null>((best, p) => (!best || distance(p, to) < distance(best, to) ? p : best), null);
 
-interface Seen { at: Point | null; wrist: Point; angle: number; centre: Point; size: number }
+interface Seen { at: Point | null; wrist: Point; palm: Point[]; centre: Point; size: number }
 type Pinch = Seen & { at: Point };
 
 function look(hand: Hand, held: readonly Point[], aspect: number): Seen {
@@ -84,8 +90,7 @@ function look(hand: Hand, held: readonly Point[], aspect: number): Seen {
   const at = { x: (thumb.x + index.x) / 2, y: (thumb.y + index.y) / 2 };
   const limit = held.some((h) => distance(h, at) < JUMP) ? RELEASE : PINCH;
   const pinching = distance(thumb, index) / size < limit && distance(index, p(WRIST)) / size > REACH;
-  const wrist = p(WRIST), knuckle = p(MIDDLE_BASE);
-  return { at: pinching ? at : null, wrist, angle: Math.atan2(knuckle.y - wrist.y, knuckle.x - wrist.x), centre, size };
+  return { at: pinching ? at : null, wrist: p(WRIST), palm: PALM.map(p), centre, size };
 }
 
 /** Up to two pinching hands. */
@@ -116,6 +121,25 @@ function follow(anchor: Point, to: Point): Point {
   if (d <= TREMOR) return anchor;
   const k = (d - TREMOR) / d;
   return { x: anchor.x + (to.x - anchor.x) * k, y: anchor.y + (to.y - anchor.y) * k };
+}
+
+/**
+ * The clockwise turn that best lays one palm over another. Every point counts by its distance from
+ * the middle, so it holds up from any side, including end-on where the hand looks very short.
+ */
+function turnBetween(from: readonly Point[], to: readonly Point[]): number {
+  const mean = (ps: readonly Point[]) => ({
+    x: ps.reduce((s, p) => s + p.x, 0) / ps.length,
+    y: ps.reduce((s, p) => s + p.y, 0) / ps.length,
+  });
+  const a = mean(from), b = mean(to);
+  let across = 0, along = 0;
+  from.forEach((p, i) => {
+    const ux = p.x - a.x, uy = p.y - a.y, vx = to[i].x - b.x, vy = to[i].y - b.y;
+    across += ux * vy - uy * vx;
+    along += ux * vx + uy * vy;
+  });
+  return Math.atan2(across, along);
 }
 
 /** `seen` in the order that matches `previous`, or null if either is a different pinch. */
@@ -157,26 +181,28 @@ export function readHands(state: GestureState, hands: readonly Hand[], aspect: n
     if (!raw) return next({});
     const hand = found[seen.indexOf(raw)];
     if (!current || !state.anchor || !state.grip || distance(current, raw) > JUMP) {
-      const grip: Grip = { wrist: hand.wrist, from: hand.wrist, angle: hand.angle, turned: 0, lock: null };
+      const grip: Grip = { wrist: hand.wrist, from: hand.wrist, palm: hand.palm, turned: 0, shown: 0, lock: null };
       return next({ pinched: [raw], anchor: hand.wrist, grip, turning: false, spread: null });
     }
     const at = smooth(current, raw, seconds);
     // The drag follows the wrist: turning the hand swings the fingertips but leaves the wrist be.
     const wrist = smooth(state.grip.wrist, hand.wrist, seconds);
     const anchor = follow(state.anchor, wrist);
-    const off = hand.angle - state.grip.angle;
+    const off = turnBetween(state.grip.palm, hand.palm) - state.grip.turned;
     const step = Math.atan2(Math.sin(off), Math.cos(off)) * (1 - Math.exp(-seconds / TURN_SMOOTHING));
     const turned = state.grip.turned + step;
     let lock = state.grip.lock;
     if (!lock && distance(state.grip.from, anchor) > DRAG_LOCK) lock = "drag";
     else if (!lock && Math.abs(turned) > TURN_DEAD) lock = "turn";
     // A new twist starts from the edge of the dead zone, so the view does not jump.
-    const before = state.grip.lock ? state.grip.turned : Math.sign(turned) * TURN_DEAD;
-    const grip: Grip = { ...state.grip, wrist, angle: state.grip.angle + step, turned, lock };
+    const before = state.grip.lock ? state.grip.shown : Math.sign(turned) * TURN_DEAD;
+    const past = turned - before;
+    const shown = before + Math.sign(past) * Math.max(Math.abs(past) - TURN_TREMOR, 0);
+    const grip: Grip = { ...state.grip, wrist, turned, shown, lock };
     return next(
       { pinched: [at], anchor, grip, turning: lock === "turn", spread: null },
       lock === "turn"
-        ? { dx: 0, dy: 0, zoom: 1, roll: (turned - before) * ROLL_GAIN }
+        ? { dx: 0, dy: 0, zoom: 1, roll: (shown - before) * ROLL_GAIN }
         : { dx: (anchor.x - state.anchor.x) * GAIN, dy: (anchor.y - state.anchor.y) * GAIN, zoom: 1, roll: 0 },
     );
   }

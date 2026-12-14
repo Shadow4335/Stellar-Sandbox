@@ -203,3 +203,52 @@ describe("wrist twist", () => {
     expect(rolled(out)).toBe(0);
   });
 });
+
+/**
+ * A hand with the forearm pointing at the camera, turned like a dial (positive is clockwise in the preview).
+ * The palm is seen nearly end-on: wrist to middle knuckle is short, the row of knuckles is wide.
+ * Every landmark shakes by up to `shake`, as tracked landmarks do.
+ */
+function dials(shake = 0.006) {
+  let seed = 7;
+  const noise = () => ((seed = (seed * 48271) % 2147483647) / 2147483647 - 0.5) * 2 * shake;
+  const shape: Record<number, [number, number]> = {
+    0: [0, 0], 1: [0.03, 0.005], 5: [0.05, -0.03], 9: [0.002, -0.022], 13: [-0.025, -0.024], 17: [-0.05, -0.02],
+    4: [0.022, -0.16], 8: [0.034, -0.16],
+  };
+  return (degrees: number): Hand => {
+    const a = (-degrees * Math.PI) / 180;
+    // The forearm's own axis runs towards the little finger's side of the palm.
+    const [ax, ay] = [-0.02, -0.01];
+    return Array.from({ length: 21 }, (_, i) => {
+      const [x, y] = shape[i] ?? [0, -0.02];
+      return {
+        x: 0.5 + ax + (x - ax) * Math.cos(a) - (y - ay) * Math.sin(a) + noise(),
+        y: 0.6 + ay + (x - ax) * Math.sin(a) + (y - ay) * Math.cos(a) + noise(),
+      };
+    });
+  };
+}
+
+describe("turning a dial with the forearm towards the camera", () => {
+  const run = (to: number) => {
+    const dial = dials(), feed = camera();
+    const poses = Array.from({ length: 75 }, (_, i) => dial(to * Math.min(Math.max((i - 15) / 30, 0), 1)));
+    return poses.flatMap((pose) => feed([pose], 1));
+  };
+
+  test("holding still does not roll", () => {
+    const out = run(0);
+    expect(out.at(-1)!.state.mode).toBe("move");
+    expect(out.every((o) => o.roll === 0)).toBe(true);
+  });
+
+  test.each([1, -1])("a turn (%i) rolls steadily, never backwards", (way) => {
+    const out = run(45 * way);
+    const steps = out.map((o) => o.roll * way);
+    const total = steps.reduce((s, v) => s + v, 0);
+    expect(total).toBeGreaterThan(0.8);
+    expect(total).toBeLessThan(1.4);
+    expect(Math.min(...steps)).toBeGreaterThan(-0.02);
+  });
+});

@@ -8,6 +8,7 @@ import { FACTS, type Facts } from "../solar/facts";
 import { daysSinceJ2000, layout, paths, type Placed } from "../solar/orbits";
 import { pick } from "../solar/pick";
 import { createSolarRenderer } from "../solar/renderer";
+import { rollBy } from "../render/camera";
 import { mountHandControl } from "./hand";
 import { createPacer } from "./pacer";
 import type { Sim } from "./sim";
@@ -93,7 +94,7 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
   const reset = () => {
     panel.hidden = true;
     fly(null, defaultCamera.distance);
-    camera = { ...camera, azimuth: defaultCamera.azimuth, elevation: defaultCamera.elevation };
+    camera = { ...camera, azimuth: defaultCamera.azimuth, elevation: defaultCamera.elevation, roll: 0 };
   };
 
   // Moving the view by hand takes over from any distance easing still under way.
@@ -173,7 +174,7 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
     keys[e.key]();
   });
 
-  const hands = mountHandControl(root, { drag, zoom });
+  const hands = mountHandControl(root, { drag, zoom, roll: (radians) => move(rollBy(camera, radians)) });
 
   const speed = () => speedOf(Number(new FormData(form).get("speed")));
   const sync = () => {

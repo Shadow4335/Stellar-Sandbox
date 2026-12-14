@@ -8,6 +8,7 @@ const LABELS: Record<Mode, string> = { idle: "Idle", move: "Pan/tilt", zoom: "Zo
 export interface HandActions {
   drag(dx: number, dy: number): void;
   zoom(factor: number): void;
+  roll(radians: number): void;
 }
 
 export function mountHandControl(root: HTMLElement, actions: HandActions) {
@@ -108,7 +109,8 @@ export function mountHandControl(root: HTMLElement, actions: HandActions) {
         state = out.state;
         if (out.dx || out.dy) actions.drag(out.dx, out.dy);
         if (out.zoom !== 1) actions.zoom(out.zoom);
-        say(LABELS[state.mode]);
+        if (out.roll) actions.roll(out.roll);
+        say(state.mode === "move" && state.turning ? "Rotate" : LABELS[state.mode]);
         draw(hands);
       } catch (error) {
         // A tracking failure must not take the render loop down with it.

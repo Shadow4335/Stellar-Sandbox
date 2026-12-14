@@ -6,6 +6,8 @@ export interface Orbit {
   distance: number;
   /** Vertical field of view in radians, for a 16:9 or wider view. */
   fov: number;
+  /** How far the picture is turned clockwise, in radians. */
+  roll?: number;
 }
 
 const DEG = Math.PI / 180;
@@ -27,10 +29,24 @@ export function cameraBasis(o: Orbit): { position: Vec3; forward: Vec3; right: V
   return {
     position: [o.distance * ce * ca, o.distance * ce * sa, o.distance * se],
     forward,
-    right: [-sa, ca, 0],
-    up: [-se * ca, -se * sa, ce],
+    ...rolled([-sa, ca, 0], [-se * ca, -se * sa, ce], o.roll),
   };
 }
+
+/** The screen's right and up axes, turned so that the picture rotates clockwise. */
+export function rolled(right: Vec3, up: Vec3, roll = 0): { right: Vec3; up: Vec3 } {
+  const c = Math.cos(roll), s = Math.sin(roll);
+  return {
+    right: right.map((v, i) => v * c + up[i] * s) as Vec3,
+    up: up.map((v, i) => v * c - right[i] * s) as Vec3,
+  };
+}
+
+/** A movement across a rolled screen, as the same movement across a level one. */
+export const unrolled = (dx: number, dy: number, roll = 0): [number, number] => [
+  dx * Math.cos(roll) + dy * Math.sin(roll),
+  dy * Math.cos(roll) - dx * Math.sin(roll),
+];
 
 /** Half-height of the image plane at unit depth. Widens on tall screens so the disk stays in view. */
 export const viewScale = (o: Orbit, aspect: number) => Math.tan(o.fov / 2) * Math.max(1, 1.6 / aspect);
@@ -47,7 +63,12 @@ export function pixelDirection(o: Orbit, [u, v]: [number, number], aspect: numbe
 }
 
 /** Drag distance in CSS pixels. The scene follows the pointer. */
-export const orbitByDrag = (o: Orbit, dx: number, dy: number): Orbit =>
-  clampOrbit({ ...o, azimuth: o.azimuth - dx * 0.005, elevation: o.elevation + dy * 0.004 });
+export const orbitByDrag = (o: Orbit, dx: number, dy: number): Orbit => {
+  const [x, y] = unrolled(dx, dy, o.roll);
+  return clampOrbit({ ...o, azimuth: o.azimuth - x * 0.005, elevation: o.elevation + y * 0.004 });
+};
+
+export const rollBy = <T extends { roll?: number }>(camera: T, by: number): T =>
+  ({ ...camera, roll: (camera.roll ?? 0) + by });
 
 export const zoomBy = (o: Orbit, factor: number): Orbit => clampOrbit({ ...o, distance: o.distance * factor });

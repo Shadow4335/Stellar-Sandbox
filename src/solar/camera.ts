@@ -1,11 +1,14 @@
 /** An orbit camera around a movable target. */
 import type { Vec3 } from "../physics/kerr";
+import { rolled, unrolled } from "../render/camera";
 
 export interface SolarCamera {
   azimuth: number;
   elevation: number;
   distance: number;
   fov: number;
+  /** How far the picture is turned clockwise, in radians. */
+  roll?: number;
   target: Vec3;
 }
 
@@ -29,8 +32,7 @@ export function basis(c: SolarCamera) {
     offset,
     position: [c.target[0] + offset[0], c.target[1] + offset[1], c.target[2] + offset[2]] as Vec3,
     forward: [-ce * ca, -ce * sa, -se] as Vec3,
-    right: [-sa, ca, 0] as Vec3,
-    up: [-se * ca, -se * sa, ce] as Vec3,
+    ...rolled([-sa, ca, 0], [-se * ca, -se * sa, ce], c.roll),
   };
 }
 
@@ -57,11 +59,10 @@ export function project(c: SolarCamera, point: Vec3, aspect: number): [number, n
   return [(dot(rel, right) / depth / (t * aspect) + 1) / 2, (1 - dot(rel, up) / depth / t) / 2];
 }
 
-export const orbitBy = (c: SolarCamera, dx: number, dy: number): SolarCamera => ({
-  ...c,
-  azimuth: c.azimuth - dx * 0.005,
-  elevation: clamp(c.elevation + dy * 0.004, -88 * DEG, 88 * DEG),
-});
+export const orbitBy = (c: SolarCamera, dx: number, dy: number): SolarCamera => {
+  const [x, y] = unrolled(dx, dy, c.roll);
+  return { ...c, azimuth: c.azimuth - x * 0.005, elevation: clamp(c.elevation + y * 0.004, -88 * DEG, 88 * DEG) };
+};
 
 export const zoomBy = (c: SolarCamera, factor: number, min = MIN_DISTANCE): SolarCamera => ({
   ...c,

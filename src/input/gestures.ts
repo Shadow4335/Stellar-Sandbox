@@ -1,4 +1,4 @@
-/** Turns hand landmarks into the drag and zoom amounts the camera already understands. */
+/** Turns hand landmarks into the drag, zoom and roll amounts the camera already understands. */
 
 export interface Point { x: number; y: number }
 /** 21 MediaPipe landmarks, 0..1 of the camera image, not mirrored. */
@@ -9,14 +9,26 @@ export interface GestureState {
   /** Where the counted pinches are, smoothed. Mirrored, in frame heights. */
   pinched: Point[];
   anchor: Point | null;
+  /** The one pinch being held: its wrist, and whether it has turned out to be a drag or a twist. */
+  grip: Grip | null;
+  turning: boolean;
   spread: number | null;
   /** A change of mode waiting to last long enough to be believed. */
   pending: { mode: Mode; since: number } | null;
   time: number;
 }
 
+interface Grip {
+  wrist: Point;
+  from: Point;
+  /** Where the hand points, and how far it has turned since it pinched. Radians, clockwise. */
+  angle: number;
+  turned: number;
+  lock: "drag" | "turn" | null;
+}
+
 export const idleState: GestureState = {
-  mode: "idle", pinched: [], anchor: null, spread: null, pending: null, time: -Infinity,
+  mode: "idle", pinched: [], anchor: null, grip: null, turning: false, spread: null, pending: null, time: -Infinity,
 };
 
 const WRIST = 0, THUMB_TIP = 4, INDEX_BASE = 5, INDEX_TIP = 8, MIDDLE_BASE = 9, PINKY_BASE = 17;
@@ -35,6 +47,13 @@ const TREMOR = 0.006;
 /** Drag pixels per frame height of hand travel. */
 const GAIN = 900;
 const MAX_ZOOM_STEP = 1.12;
+/** A pinch commits to whichever shows first: travelling this far (frame heights), or turning this far. */
+const DRAG_LOCK = 0.06;
+const TURN_DEAD = (12 * Math.PI) / 180;
+/** View roll per radian of wrist turn: a wrist only goes so far. */
+const ROLL_GAIN = 2;
+/** Seconds over which the hand's angle is smoothed. */
+const TURN_SMOOTHING = 0.06;
 // Milliseconds a change must last: entering a mode, or losing the pinch that holds one.
 const DELAY: Record<Mode, number> = { idle: 150, move: 90, zoom: 180 };
 /** Longer after zooming, because two hands rarely let go in the same instant. */
@@ -49,7 +68,8 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const nearest = (points: readonly Point[], to: Point) =>
   points.reduce<Point | null>((best, p) => (!best || distance(p, to) < distance(best, to) ? p : best), null);
 
-interface Seen { at: Point | null; centre: Point; size: number }
+interface Seen { at: Point | null; wrist: Point; angle: number; centre: Point; size: number }
+type Pinch = Seen & { at: Point };
 
 function look(hand: Hand, held: readonly Point[], aspect: number): Seen {
   // Frame-height units, mirrored so moving right moves right, as in the preview.
@@ -64,11 +84,12 @@ function look(hand: Hand, held: readonly Point[], aspect: number): Seen {
   const at = { x: (thumb.x + index.x) / 2, y: (thumb.y + index.y) / 2 };
   const limit = held.some((h) => distance(h, at) < JUMP) ? RELEASE : PINCH;
   const pinching = distance(thumb, index) / size < limit && distance(index, p(WRIST)) / size > REACH;
-  return { at: pinching ? at : null, centre, size };
+  const wrist = p(WRIST), knuckle = p(MIDDLE_BASE);
+  return { at: pinching ? at : null, wrist, angle: Math.atan2(knuckle.y - wrist.y, knuckle.x - wrist.x), centre, size };
 }
 
-/** Up to two pinch points, each from a different hand. */
-function pinchPoints(hands: readonly Hand[], held: readonly Point[], aspect: number): Point[] {
+/** Up to two pinching hands. */
+function pinches(hands: readonly Hand[], held: readonly Point[], aspect: number): Pinch[] {
   // Pinching reports first, so a duplicate that missed the pinch cannot hide it.
   const seen = hands.map((h) => look(h, held, aspect)).sort((a, b) => Number(!a.at) - Number(!b.at));
   const kept: Seen[] = [];
@@ -80,7 +101,7 @@ function pinchPoints(hands: readonly Hand[], held: readonly Point[], aspect: num
     );
     if (!twin) kept.push(s);
   }
-  return kept.flatMap((s) => s.at ?? []).slice(0, 2);
+  return kept.filter((s): s is Pinch => !!s.at).slice(0, 2);
 }
 
 function smooth(from: Point, to: Point, seconds: number): Point {
@@ -108,7 +129,8 @@ function match(previous: Point[], seen: Point[]): Point[] | null {
 export function readHands(state: GestureState, hands: readonly Hand[], aspect: number, now: number) {
   if (now - state.time > STALE) state = idleState;
   const seconds = Math.min(Math.max((now - state.time) / 1000, 1 / 120), 0.1);
-  const seen = pinchPoints(hands, state.pinched, aspect);
+  const found = pinches(hands, state.pinched, aspect);
+  const seen = found.map((s) => s.at);
 
   const want: Mode = seen.length === 0 ? "idle" : seen.length === 1 ? "move" : "zoom";
   let { mode, pending } = state;
@@ -121,26 +143,41 @@ export function readHands(state: GestureState, hands: readonly Hand[], aspect: n
     }
   }
 
-  const next = (changes: Partial<GestureState>, out = { dx: 0, dy: 0, zoom: 1 }) => ({
+  const next = (changes: Partial<GestureState>, out = { dx: 0, dy: 0, zoom: 1, roll: 0 }) => ({
     state: { ...state, mode, pending, time: now, ...changes },
     ...out,
   });
   // Not yet engaged: remember where the pinches are, so a loosening one is still held.
-  if (mode === "idle") return next({ pinched: seen, anchor: null, spread: null });
+  if (mode === "idle") return next({ pinched: seen, anchor: null, grip: null, turning: false, spread: null });
 
   if (mode === "move") {
     const current = state.mode === "move" ? state.pinched[0] : null;
     // With a second pinch still unproven, stay with the one being dragged.
     const raw = current ? nearest(seen, current) : seen[0];
     if (!raw) return next({});
-    if (!current || !state.anchor || distance(current, raw) > JUMP) {
-      return next({ pinched: [raw], anchor: raw, spread: null });
+    const hand = found[seen.indexOf(raw)];
+    if (!current || !state.anchor || !state.grip || distance(current, raw) > JUMP) {
+      const grip: Grip = { wrist: hand.wrist, from: hand.wrist, angle: hand.angle, turned: 0, lock: null };
+      return next({ pinched: [raw], anchor: hand.wrist, grip, turning: false, spread: null });
     }
     const at = smooth(current, raw, seconds);
-    const anchor = follow(state.anchor, at);
+    // The drag follows the wrist: turning the hand swings the fingertips but leaves the wrist be.
+    const wrist = smooth(state.grip.wrist, hand.wrist, seconds);
+    const anchor = follow(state.anchor, wrist);
+    const off = hand.angle - state.grip.angle;
+    const step = Math.atan2(Math.sin(off), Math.cos(off)) * (1 - Math.exp(-seconds / TURN_SMOOTHING));
+    const turned = state.grip.turned + step;
+    let lock = state.grip.lock;
+    if (!lock && distance(state.grip.from, anchor) > DRAG_LOCK) lock = "drag";
+    else if (!lock && Math.abs(turned) > TURN_DEAD) lock = "turn";
+    // A new twist starts from the edge of the dead zone, so the view does not jump.
+    const before = state.grip.lock ? state.grip.turned : Math.sign(turned) * TURN_DEAD;
+    const grip: Grip = { ...state.grip, wrist, angle: state.grip.angle + step, turned, lock };
     return next(
-      { pinched: [at], anchor, spread: null },
-      { dx: (anchor.x - state.anchor.x) * GAIN, dy: (anchor.y - state.anchor.y) * GAIN, zoom: 1 },
+      { pinched: [at], anchor, grip, turning: lock === "turn", spread: null },
+      lock === "turn"
+        ? { dx: 0, dy: 0, zoom: 1, roll: (turned - before) * ROLL_GAIN }
+        : { dx: (anchor.x - state.anchor.x) * GAIN, dy: (anchor.y - state.anchor.y) * GAIN, zoom: 1, roll: 0 },
     );
   }
 
@@ -149,7 +186,7 @@ export function readHands(state: GestureState, hands: readonly Hand[], aspect: n
   const previous = state.mode === "zoom" ? state.pinched : null;
   const raw = previous && match(previous, seen);
   if (!previous || !raw || state.spread === null) {
-    return next({ pinched: seen, anchor: null, spread: distance(seen[0], seen[1]) });
+    return next({ pinched: seen, anchor: null, grip: null, turning: false, spread: distance(seen[0], seen[1]) });
   }
   const at = previous.map((p, i) => smooth(p, raw[i], seconds));
   const gap = distance(at[0], at[1]);
@@ -158,5 +195,5 @@ export function readHands(state: GestureState, hands: readonly Hand[], aspect: n
   // The same floor on both sides: an unchanged gap must always give a zoom of exactly 1.
   const from = Math.max(state.spread, MIN_GAP);
   const zoom = Math.min(Math.max(from / Math.max(target, MIN_GAP), 1 / MAX_ZOOM_STEP), MAX_ZOOM_STEP);
-  return next({ pinched: at, anchor: null, spread: zoom === 1 ? target : from / zoom }, { dx: 0, dy: 0, zoom });
+  return next({ pinched: at, anchor: null, spread: zoom === 1 ? target : from / zoom }, { dx: 0, dy: 0, zoom, roll: 0 });
 }

@@ -155,3 +155,51 @@ describe("zoom", () => {
     expect(total(feed([hand(0.3, 0.4), open(0.7, 0.4)], 20))).toEqual(still);
   });
 });
+
+/** The hand turned about its wrist; positive is clockwise as seen in the mirrored preview. */
+function twist(pose: Hand, degrees: number): Hand {
+  const a = (-degrees * Math.PI) / 180, wrist = pose[0];
+  return pose.map(({ x, y }) => ({
+    x: wrist.x + (x - wrist.x) * Math.cos(a) - (y - wrist.y) * Math.sin(a),
+    y: wrist.y + (x - wrist.x) * Math.sin(a) + (y - wrist.y) * Math.cos(a),
+  }));
+}
+
+describe("wrist twist", () => {
+  const rolled = (out: ReturnType<typeof play>) => out.reduce((s, o) => s + o.roll, 0);
+  const turning = (to: number) =>
+    play(...[0, 0.2, 0.4, 0.6, 0.8, 1, 1].map((part) => [twist(hand(0.5, 0.4), to * part)]));
+
+  test.each([1, -1])("turning a pinched hand rolls the view the same way (%i) without panning it", (way) => {
+    const out = turning(40 * way);
+    expect(rolled(out) * way).toBeGreaterThan(0.5);
+    expect(rolled(out) * way).toBeLessThan(1.2);
+    expect(Math.abs(total(out).dx) + Math.abs(total(out).dy)).toBeLessThan(8);
+    expect(out.at(-1)!.state.turning).toBe(true);
+  });
+
+  test("the slight turn of the wrist that comes with any movement does not roll", () => {
+    expect(rolled(turning(8))).toBe(0);
+  });
+
+  test("dragging without turning does not roll", () => {
+    const out = play([hand(0.7, 0.4)], [hand(0.6, 0.5)]);
+    expect(rolled(out)).toBe(0);
+    expect(total(out).dx).toBeGreaterThan(60);
+  });
+
+  test("an arm that tilts the hand while dragging does not roll", () => {
+    const out = play(...[0, 0.25, 0.5, 0.75, 1, 1].map((part) => [twist(hand(0.7 - 0.2 * part, 0.4), 35 * part)]));
+    expect(total(out).dx).toBeGreaterThan(100);
+    expect(rolled(out)).toBe(0);
+  });
+
+  test("a hand that is already turned when it pinches does not jump", () => {
+    expect(rolled(play([twist(hand(0.5, 0.4), 40)]))).toBe(0);
+  });
+
+  test("zooming with both hands does not roll", () => {
+    const out = play(pair(0.3, 0.7), [twist(hand(0.25, 0.4), 30), twist(hand(0.75, 0.4), -30)]);
+    expect(rolled(out)).toBe(0);
+  });
+});

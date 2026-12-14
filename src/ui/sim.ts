@@ -1,5 +1,5 @@
 import { surface, type init } from "vgpu";
-import { clampOrbit, defaultOrbit, orbitByDrag, zoomBy, type Orbit } from "../render/camera";
+import { clampOrbit, defaultOrbit, orbitByDrag, rollBy, zoomBy, type Orbit } from "../render/camera";
 import { createRenderer, type Look, type Quality } from "../render/renderer";
 import { mountHandControl } from "./hand";
 import { createPacer } from "./pacer";
@@ -104,6 +104,7 @@ export function mountSim(root: HTMLElement, gpu: Gpu | null): Sim {
   const hands = mountHandControl(root, {
     drag: (dx, dy) => move(orbitByDrag(orbit, dx, dy)),
     zoom: (factor) => move(zoomBy(orbit, factor)),
+    roll: (radians) => move(rollBy(orbit, radians)),
   });
 
   const sync = () => {

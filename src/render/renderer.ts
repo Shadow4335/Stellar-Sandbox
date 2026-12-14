@@ -2,21 +2,25 @@ import { effect, frame, sampler, storage, target } from "vgpu";
 import { blackbodyTable } from "../physics/blackbody";
 import { createGas, GRID, innerRadius } from "../sim/gas";
 import { temperatureProfile } from "../physics/disk";
-import { iscoRadius } from "../physics/kerr";
+import { horizonRadius, iscoRadius } from "../physics/kerr";
 import { createBake, DISK_OUTER } from "./bake";
 import bloomShader from "./bloom.wgsl";
-import { clampOrbit, defaultOrbit, type Orbit } from "./camera";
+import { clampOrbit, defaultOrbit, viewScale, type Orbit } from "./camera";
 import compositeShader from "./composite.wgsl";
+import flareShader from "./flare.wgsl";
 import shadeShader from "./shade.wgsl";
 import { createStreakTable } from "./streak-table";
 
 export type Look = "film" | "physics";
+/** A white hole is a black hole run backwards in time: the same bending of light, but all flows out. */
+export type Hole = "black" | "white";
 export type Quality = "low" | "medium" | "high";
 
 export interface Settings {
   look: Look;
   spin: number;
   quality: Quality;
+  hole?: Hole;
 }
 
 const SCALE: Record<Quality, number> = { low: 0.5, medium: 0.75, high: 1 };
@@ -27,6 +31,8 @@ const SAMPLES: Record<Quality, number> = { low: 7, medium: 14, high: 26 };
 const PEAK_KELVIN = 4600;
 /** Simulated time (in units of GM/c^3) per second on screen; matches FLOW in shade.wgsl. */
 const FLOW = 4;
+/** How much faster gas leaves a white hole than it sinks into a black one; more would upset the gas model. */
+const OUTRUSH = 4;
 
 type Gpu = Parameters<typeof target>[0];
 type Output = ReturnType<typeof target>;
@@ -46,6 +52,9 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
   const shade = effect(gpu, shadeShader);
   const downs = levels.map(() => effect(gpu, bloomShader));
   const composite = effect(gpu, compositeShader);
+  // The scene with a white hole's flair in it, which is composited in its place.
+  const flared = target(gpu, { size: [2, 2], format: "rgba16float" });
+  const flare = effect(gpu, flareShader);
   const linear = sampler(gpu, { minFilter: "linear", magFilter: "linear" });
 
   const { table: streakTable, lattice, wrap } = createStreakTable(gpu);
@@ -57,15 +66,21 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
 
   const gas = createGas(gpu, settings.spin);
   const stirring = { turbulence: 1, infall: 1 };
+  /** The same stirring, with the drift turned outwards, and hurried, for a white hole. */
+  const flow = () => (settings.hole === "white" ? { ...stirring, infall: -OUTRUSH * stirring.infall } : stirring);
   // Let orbital shear draw the first clumps into streaks before anyone sees them.
-  for (let i = 0; i < 80; i++) gas.step(2, stirring);
+  for (let i = 0; i < 80; i++) gas.step(2, flow());
   let lastTime: number | undefined;
+  // When the view last became a white hole, and whether it has just done so.
+  let burstAt = -1000;
+  let bursting = false;
 
   function rebuild() {
     const scale = SCALE[settings.quality] * (dragging ? Math.min(1, DRAG_SCALE / SCALE[settings.quality]) : 1);
     const size = [Math.max(2, Math.round(width * scale)), Math.max(2, Math.round(height * scale))] as const;
     bake.resize(size);
     scene.resize(size);
+    flared.resize(size);
     let source = scene;
     levels.forEach((level, i) => {
       level.resize([Math.max(1, size[0] >> (i + 1)), Math.max(1, size[1] >> (i + 1))]);
@@ -84,11 +99,13 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
       profileSpin = settings.spin;
     }
     const [b1, b2, b3, b4, b5] = levels.map((l) => l.color);
-    composite.set({ scene: scene.color, b1, b2, b3, b4, b5, samp: linear });
+    composite.set({ b1, b2, b3, b4, b5, samp: linear });
+    flare.set({ scene: scene.color, samp: linear });
   }
 
   return {
     scene,
+    gas,
     setOrbit(next: Orbit, isDragging: boolean) {
       orbit = clampOrbit(next);
       dragging = isDragging;
@@ -98,6 +115,7 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
     update(change: Partial<Settings>) {
       if (change.spin !== undefined && change.spin !== settings.spin) dirty = true;
       if (change.quality !== undefined && change.quality !== settings.quality) dirty = true;
+      if (change.hole === "white" && settings.hole !== "white") bursting = true;
       Object.assign(settings, change);
       gas.setSpin(settings.spin);
       stale = true;
@@ -105,9 +123,13 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
     stir(change: Partial<typeof stirring>) {
       Object.assign(stirring, change);
     },
-    /** Drops a knot of gas off to one side, clear of the controls, so it orbits into view. */
+    /**
+     * Drops a knot of gas off to one side, clear of the controls, so it orbits into view. A white hole
+     * throws it out from close in instead.
+     */
     dropClump() {
-      gas.dropClump(8 + 5 * Math.random(), orbit.azimuth - 1.2 + (Math.random() - 0.5) * 0.6);
+      const r = settings.hole === "white" ? iscoRadius(settings.spin) * 1.25 + Math.random() : 8 + 5 * Math.random();
+      gas.dropClump(r, orbit.azimuth - 1.2 + (Math.random() - 0.5) * 0.6);
       stale = true;
     },
     resize(w: number, h: number) {
@@ -128,7 +150,23 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
         rebuild();
         dirty = false;
       }
-      gas.step((time - (lastTime ?? time)) * FLOW, stirring);
+      if (bursting) {
+        burstAt = time;
+        bursting = false;
+      }
+      const white = settings.hole === "white";
+      if (white) {
+        flare.set({
+          flare: {
+            // The hole's shadow looks about 5.2 GM/c^2 across its radius from far off.
+            radius: 5.2 / orbit.distance / viewScale(orbit, scene.size[0] / scene.size[1]),
+            time,
+            age: time - burstAt,
+          },
+        });
+      }
+      composite.set({ scene: white ? flared.color : scene.color });
+      gas.step((time - (lastTime ?? time)) * FLOW, flow());
       lastTime = time;
       shade.set({
         gas: gas.buffer,
@@ -142,11 +180,14 @@ export function createRenderer(gpu: Gpu, output: Output, initial: Settings) {
           physics: settings.look === "physics" ? 1 : 0,
           samples: SAMPLES[settings.quality],
           peakKelvin: PEAK_KELVIN,
+          white: settings.hole === "white" ? 1 : 0,
+          horizon: horizonRadius(settings.spin),
         },
       });
       frame(gpu, (f) => {
         f.pass(scene, shade);
         levels.forEach((level, i) => f.pass(level, downs[i]));
+        if (white) f.pass(flared, flare);
         f.pass(output, composite);
       });
       return true;

@@ -1,12 +1,23 @@
 import { surface, type init } from "vgpu";
 import { clampOrbit, defaultOrbit, orbitByDrag, rollBy, zoomBy, type Orbit } from "../render/camera";
-import { createRenderer, type Look, type Quality } from "../render/renderer";
+import { createRenderer, type Hole, type Look, type Quality } from "../render/renderer";
 import { mountHandControl } from "./hand";
 import { createPacer } from "./pacer";
 
-const CAPTIONS: Record<Look, string> = {
-  film: "As filmed: the disk looks the same on both sides, because the film left out what its motion does to light.",
-  physics: "With physics: gas rushing toward you looks brighter and bluer, gas moving away looks dim and red.",
+const CAPTIONS: Record<Hole, Record<Look, string>> = {
+  black: {
+    film: "As filmed: the disk looks the same on both sides, because the film left out what its motion does to light.",
+    physics: "With physics: gas rushing toward you looks brighter and bluer, gas moving away looks dim and red.",
+  },
+  white: {
+    film: "A white hole is a black hole run backwards: light and gas pour out and nothing gets in. None has ever been seen.",
+    physics: "With physics: the side turning toward you shines brighter and bluer. The fire inside is a guess.",
+  },
+};
+/** What the controls that move gas are called. */
+const WORDS: Record<Hole, { drop: string; infall: string; view: string }> = {
+  black: { drop: "Drop a clump", infall: "Infall", view: "Black hole" },
+  white: { drop: "Throw a clump", infall: "Outflow", view: "White hole" },
 };
 
 export interface Sim {
@@ -110,11 +121,18 @@ export function mountSim(root: HTMLElement, gpu: Gpu | null): Sim {
   const sync = () => {
     const data = new FormData(form);
     const look = data.get("look") as Look;
+    const hole = data.get("hole") as Hole;
     const spin = Number(data.get("spin"));
-    renderer.update({ look, spin, quality: data.get("quality") as Quality });
+    renderer.update({ hole, look, spin, quality: data.get("quality") as Quality });
     renderer.stir({ turbulence: Number(data.get("turbulence")), infall: Number(data.get("infall")) });
     form.querySelector<HTMLOutputElement>("[name=spinValue]")!.value = spin.toFixed(3);
-    caption.textContent = CAPTIONS[look];
+    caption.textContent = CAPTIONS[hole][look];
+    form.querySelector("#drop")!.textContent = WORDS[hole].drop;
+    form.querySelector("[data-infall]")!.textContent = WORDS[hole].infall;
+    canvas.setAttribute(
+      "aria-label",
+      `${WORDS[hole].view} view. Drag or use arrow keys to orbit, scroll or plus and minus to zoom.`,
+    );
   };
   form.addEventListener("input", sync);
   // The quality menu belongs to the form but sits in the header, so its events never reach the form.

@@ -17,6 +17,10 @@ without WebGPU.
 ## Controls
 
 - Drag or arrow keys: orbit. Scroll, pinch or `+` / `-`: zoom.
+- **Black hole** / **White hole** switches to a white hole, a black hole run backwards in time: the
+  same bending of light, a churning glow where the shadow was, and gas flung outwards. White holes have
+  never been observed, and what one would give off is unknown, so the glow is a picture. Its rays,
+  shockwaves, lens streak and the flash on switching are there for drama.
 - **As filmed** leaves out the colour and brightness shifts, as the film did. **With physics** adds them.
 - **Spin** runs from 0 to 0.999 and opens at 0.6, the value used for the film's pictures.
 - **Pause**, **Turbulence**, **Infall** and **Drop a clump** steer the gas.

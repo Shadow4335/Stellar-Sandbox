@@ -13,6 +13,8 @@ struct Shade {
   peakKelvin: f32,
   gasMin: f32,
   gasMax: f32,
+  white: f32,
+  horizon: f32,
 }
 
 @group(0) @binding(0) var<uniform> shade: Shade;
@@ -39,7 +41,8 @@ const MAX_KELVIN: f32 = 20000.0;
 /** Gas streaks carried around at the orbital rate of their radius. */
 fn streaks(r: f32, phi: f32, height: f32, age: f32) -> f32 {
   let angle = phi - age * FLOW / (r * sqrt(r) + shade.spin);
-  return readStreaks(streakTable, wrap, angle, r, height);
+  // Out of a white hole the pattern is carried outwards as well as round.
+  return readStreaks(streakTable, wrap, angle, r + shade.white * (8.0 - 0.25 * age), height);
 }
 
 /** Two phases crossfaded so differential rotation never winds the pattern into noise. */
@@ -49,7 +52,8 @@ fn turbulence(r: f32, phi: f32, height: f32) -> f32 {
   let weight = abs(1.0 - 2.0 * a);
   return mix(
     streaks(r, phi, height, (a - 0.5) * PERIOD),
-    streaks(r + 13.0, phi, height, (b - 0.5) * PERIOD),
+    // The second phase takes another part of the pattern.
+    streaks(r + 13.0 * (1.0 - shade.white), phi + 2.4 * shade.white, height, (b - 0.5) * PERIOD),
     weight,
   );
 }
@@ -79,11 +83,15 @@ fn temperature(r: f32) -> f32 {
   return max(value, 0.55 * (1.0 - smoothstep(shade.isco, shade.isco * 1.5, r)));
 }
 
-/** Light given off by gas at this temperature. */
-fn glow(kelvin: f32) -> vec3f {
+fn blackbody(kelvin: f32) -> vec3f {
   let t = clamp((kelvin - MIN_KELVIN) / (MAX_KELVIN - MIN_KELVIN), 0.0, 1.0) * 255.0;
   let i = u32(min(t, 254.0));
-  let colour = mix(colours[i].rgb, colours[i + 1u].rgb, t - f32(i));
+  return mix(colours[i].rgb, colours[i + 1u].rgb, t - f32(i));
+}
+
+/** Light given off by gas at this temperature. */
+fn glow(kelvin: f32) -> vec3f {
+  let colour = blackbody(kelvin);
   let heat = kelvin / shade.peakKelvin;
   return colour * heat * heat * heat * heat * GAIN;
 }
@@ -162,6 +170,35 @@ fn hash(p: vec3f) -> f32 {
   return fract((q.x + q.y) * q.z);
 }
 
+/** Seconds for a fresh upwelling to replace the last on a white hole. */
+const WELL: f32 = 6.0;
+
+fn boil(p: vec3f, age: f32) -> f32 {
+  let warp = fbm(lattice, wrap, p * 1.6 + age * 0.1);
+  return fbm(lattice, wrap, p * 2.6 + warp * 3.0 - age * 0.13);
+}
+
+/**
+ * The light coming out of a white hole, from the point of its horizon the ray runs back to. The
+ * horizon turns with the hole, so one side of it comes towards us. What truly comes out is unknown:
+ * the churning fire is a picture of it, the bending and the frequency shift are not.
+ */
+fn emerging(point: vec3f, lambda: f32, eCam: f32) -> vec3f {
+  let omega = shade.spin / (2.0 * shade.horizon);
+  let turn = omega * FLOW * shade.time;
+  let c = cos(turn);
+  let s = sin(turn);
+  let q = vec3f(c * point.x + s * point.y, c * point.y - s * point.x, point.z);
+  let a = fract(shade.time / WELL);
+  let b = fract(a + 0.5);
+  let n = mix(boil(q, a * WELL), boil(q + 7.3, b * WELL), abs(1.0 - 2.0 * a));
+  let hot = smoothstep(0.4, 0.64, n);
+  // Bright seams where one upwelling meets the next.
+  let seam = pow(1.0 - abs(2.0 * fbm(lattice, wrap, q * 3.5 + n * 4.0) - 1.0), 10.0);
+  let g = mix(1.0, clamp(eCam / max(1.0 - omega * lambda, 0.2), 0.5, 1.7), shade.physics);
+  return blackbody((4200.0 + 11000.0 * hot) * g) * (0.12 + 1.4 * hot * hot + 1.6 * seam) * g * g * g;
+}
+
 const GALAXY: vec3f = vec3f(0.254, 0.356, 0.899);
 
 fn stars(direction: vec3f, across: vec3f, down: vec3f) -> vec3f {
@@ -211,6 +248,8 @@ fn skyStep(at: vec2i, step: vec2i, own: vec3f) -> vec3f {
     let across = skyStep(at, vec2i(1, 0), sky);
     let down = skyStep(at, vec2i(0, 1), sky);
     color += stars(normalize(sky), across, down) * boost * light.through;
+  } else if (shade.white > 0.5) {
+    color += emerging(textureLoad(rays, at, 1, 0).xyz, lambda, eCam) * light.through;
   }
   return vec4f(color, 1.0);
 }

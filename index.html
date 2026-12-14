@@ -56,7 +56,7 @@
       <button type="button" id="pill" class="sweep" aria-expanded="false" aria-controls="explainer">
         <span class="orb" aria-hidden="true"><b></b><b></b><i></i></span>
         <span class="words">
-          <span class="kicker" aria-hidden="true">Field guide <span data-count>01</span>/06</span>
+          <span class="kicker" aria-hidden="true">Field guide <span data-count>01</span>/07</span>
           <span class="sr-only">Explainer:</span>
           <span data-question></span>
         </span>
@@ -71,16 +71,23 @@
       </figure>
       <form id="controls" class="sweep" onsubmit="return false">
         <button type="button" class="fold" aria-expanded="true">Hide controls</button>
-        <fieldset class="segmented">
-          <legend class="sr-only">Look</legend>
-          <label><input type="radio" name="look" value="film" checked /><span>As filmed</span></label>
-          <label><input type="radio" name="look" value="physics" /><span>With physics</span></label>
-        </fieldset>
+        <div class="switches">
+          <fieldset class="segmented">
+            <legend class="sr-only">Kind of hole</legend>
+            <label><input type="radio" name="hole" value="black" checked /><span>Black hole</span></label>
+            <label><input type="radio" name="hole" value="white" /><span>White hole</span></label>
+          </fieldset>
+          <fieldset class="segmented">
+            <legend class="sr-only">Look</legend>
+            <label><input type="radio" name="look" value="film" checked /><span>As filmed</span></label>
+            <label><input type="radio" name="look" value="physics" /><span>With physics</span></label>
+          </fieldset>
+        </div>
         <div class="group dials">
           <label class="field">Spin <input type="range" name="spin" min="0" max="0.999" step="0.001" value="0.6" />
             <output name="spinValue">0.600</output></label>
           <label class="field">Turbulence <input type="range" name="turbulence" min="0" max="2" step="0.05" value="1" /></label>
-          <label class="field">Infall <input type="range" name="infall" min="0" max="3" step="0.05" value="1" /></label>
+          <label class="field"><span data-infall>Infall</span> <input type="range" name="infall" min="0" max="3" step="0.05" value="1" /></label>
         </div>
         <span class="pair">
           <button type="button" id="pause">Pause</button>

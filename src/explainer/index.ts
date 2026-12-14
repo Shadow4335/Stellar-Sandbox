@@ -48,6 +48,16 @@ const PAGE = `
       they slowed it to 0.6, which keeps the shadow close to round.</p>
     <p><button type="button" data-physics>Show me the lopsided version</button></p></section>
 
+  <section data-topic="white"><h2>The <em>white</em> hole</h2>
+    <p>Einstein's equations work the same run backwards in time. Run a black hole backwards and you get a
+      white hole: a horizon that light and matter can only come out of. From outside it has the same
+      gravity, so it bends the stars in exactly the same way.</p>
+    <p>No one has ever seen one, and there is no known way for one to form. Matter piling up outside is
+      expected to turn it back into a black hole almost at once. What it would give off is unknown, so the
+      churning fire in this simulation is a picture, not a prediction. The rays, shockwaves and lens streak
+      around it are added for the drama, as a film would.</p>
+    <p><button type="button" data-white>Show me a white hole</button></p></section>
+
   <section><h2>Fun <em>facts</em></h2><dl>${FACTS.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join("")}</dl></section>
 
   <section><h2>What this simulation <em>simplifies</em></h2>

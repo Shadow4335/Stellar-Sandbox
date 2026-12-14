@@ -9,6 +9,7 @@ const QUESTIONS = [
   ["clocks", "Why do clocks slow down?"],
   ["film", "What did the film change?"],
   ["parts", "What are you looking at?"],
+  ["white", "What is a white hole?"],
 ] as const;
 const EVERY = 6000;
 
@@ -61,13 +62,16 @@ export function mountPill(root: HTMLElement) {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !panel.hidden && !root.hidden) shut();
   });
-  panel.querySelector("[data-physics]")!.addEventListener("click", () => {
-    const radio = root.querySelector<HTMLInputElement>("[name=look][value=physics]")!;
-    radio.checked = true;
-    radio.dispatchEvent(new Event("input", { bubbles: true }));
-    // On a small screen the panel covers the black hole, so get out of the way.
-    if (window.matchMedia("(max-width: 899px)").matches) shut();
-  });
+  const show = (button: string, choice: string) =>
+    panel.querySelector(button)!.addEventListener("click", () => {
+      const radio = root.querySelector<HTMLInputElement>(choice)!;
+      radio.checked = true;
+      radio.dispatchEvent(new Event("input", { bubbles: true }));
+      // On a small screen the panel covers the view, so get out of the way.
+      if (window.matchMedia("(max-width: 899px)").matches) shut();
+    });
+  show("[data-physics]", "[name=look][value=physics]");
+  show("[data-white]", "[name=hole][value=white]");
 
   return { open };
 }

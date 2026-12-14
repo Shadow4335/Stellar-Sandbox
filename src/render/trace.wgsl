@@ -88,9 +88,12 @@ export fn traceRay(position: vec3f, momentum: vec3f, spin: f32, rPlus: f32, disk
   var start = position;
   var heading = normalize(k1.x);
   var h = 0.1;
+  let horizon = 1.02 * rPlus;
+  var before = y.x;
+  var beforeR = r;
 
   for (var i = 0; i < MAX_STEPS; i++) {
-    if (r < 1.02 * rPlus) {
+    if (r < horizon) {
       break;
     }
     var limit = 0.25 * r;
@@ -158,6 +161,8 @@ export fn traceRay(position: vec3f, momentum: vec3f, spin: f32, rPlus: f32, disk
       }
     }
 
+    before = y.x;
+    beforeR = r;
     y = next;
     r = nextR;
     k1 = k7;
@@ -169,6 +174,13 @@ export fn traceRay(position: vec3f, momentum: vec3f, spin: f32, rPlus: f32, disk
       result.escaped = 1.0;
       break;
     }
+  }
+  // A ray that never gets away ends at the horizon. Where it does so is where a white hole's light
+  // comes out; the direction is kept in the place of the sky direction.
+  // Taken exactly where the ray crosses it, or the steps it got there in would show as stripes.
+  if (result.escaped < 0.5) {
+    let part = clamp((beforeR - horizon) / max(beforeR - r, 1e-4), 0.0, 1.0);
+    result.sky = normalize(mix(before, y.x, part));
   }
   if (open && count < 3) {
     entry[count] = start;

@@ -1,11 +1,11 @@
-/** Sizes, orbits and looks of the Sun, planets and large moons. */
+/** Sizes, orbits and looks of the Sun, planets, dwarf planets and large moons. */
 
 /** JPL "approximate positions" elements at J2000: a (AU), e, I, L, longitude of perihelion, of node (degrees). */
 export type Six = [number, number, number, number, number, number];
 
 export interface Body {
   name: string;
-  kind: "star" | "planet" | "moon";
+  kind: "star" | "planet" | "dwarf" | "moon";
   radiusKm: number;
   /** Linear RGB. */
   color: [number, number, number];
@@ -17,19 +17,41 @@ export interface Body {
   tilt: number;
   poleLon?: number;
   rotationHours: number;
-  /** Planets: elements and their change per century. */
+  /** Planets and dwarf planets: elements and their change per century. */
   elements?: [Six, Six];
   parent?: string;
   /** Moons: orbit around the parent. Inclination is to the parent's equator (the Moon: to the ecliptic). */
   orbit?: { aKm: number; periodDays: number; e: number; incline: number; phase: number };
   /** Ring edges in planet radii. */
   rings?: { inner: number; outer: number };
+  /** For a body that is not round: its two shorter axes, as shares of the longest. */
+  axes?: [number, number];
+  /** Keeps one face to this moon. */
+  lockedTo?: string;
+  /** Moons heavy enough to swing their parent: the parent's share of the gap between them. */
+  recoil?: number;
 }
 
 const planet = (
   name: string, radiusKm: number, color: Body["color"], surface: number, tilt: number, rotationHours: number,
   elements: [Six, Six], extra: Partial<Body> = {},
 ): Body => ({ name, kind: "planet", radiusKm, color, surface, tilt, rotationHours, elements, ...extra });
+
+/**
+ * A dwarf planet from its JPL Small-Body Database orbit: a (AU), e, then inclination, node, argument of
+ * perihelion, mean anomaly (degrees) at Julian day 2461200.5 and mean motion (degrees a day).
+ */
+const dwarf = (
+  name: string, radiusKm: number, color: Body["color"], surface: number, tilt: number, rotationHours: number,
+  [a, e, i, node, w, anomaly, n]: [number, number, number, number, number, number, number], extra: Partial<Body> = {},
+): Body => {
+  const sinceJ2000 = 2461200.5 - 2451545;
+  return {
+    name, kind: "dwarf", radiusKm, color, surface, tilt, rotationHours,
+    elements: [[a, e, i, anomaly + w + node - n * sinceJ2000, w + node, node], [0, 0, 0, n * 36525, 0, 0]],
+    ...extra,
+  };
+};
 
 const moon = (
   name: string, parent: string, radiusKm: number, color: Body["color"], surface: number,
@@ -66,6 +88,22 @@ export const BODIES: Body[] = [
   planet("Neptune", 24_622, [0.09, 0.22, 0.7], 7, 28.3, 16.11, [
     [30.06992276, 0.00859048, 1.77004347, -55.12002969, 44.96476227, 131.78422574],
     [0.00026291, 0.00005105, 0.00035372, 218.45945325, -0.32241464, -0.00508664]]),
+  dwarf("Ceres", 469.7, [0.2, 0.19, 0.18], 11, 4, 9.07,
+    [2.765552595, 0.079692295, 10.587802, 80.248627, 73.294214, 274.419346, 0.214304451]),
+  // Pluto has its own entry in JPL's table of planets.
+  {
+    name: "Pluto", kind: "dwarf", radiusKm: 1188.3, color: [0.55, 0.4, 0.28], surface: 12, tilt: 122.5,
+    rotationHours: 153.29, lockedTo: "Charon", elements: [
+      [39.48211675, 0.2488273, 17.14001206, 238.92903833, 224.06891629, 110.30393684],
+      [-0.00031596, 0.0000517, 0.00004818, 145.20780515, -0.04062942, -0.01183482]],
+  },
+  // Haumea spins so fast that it is stretched into an egg.
+  dwarf("Haumea", 780, [0.75, 0.76, 0.78], 13, 28, 3.92,
+    [43.06029, 0.194443, 28.208473, 121.786056, 240.690547, 223.210412, 0.003488098], { axes: [0.8, 0.52] }),
+  dwarf("Makemake", 715, [0.55, 0.28, 0.16], 14, 30, 22.83,
+    [45.570933, 0.158889, 29.027856, 79.294834, 297.092273, 169.937996, 0.00320385]),
+  dwarf("Eris", 1163, [0.8, 0.8, 0.78], 15, 78, 378.9,
+    [67.933947, 0.438238, 43.925828, 36.004772, 150.794924, 211.774434, 0.001760248]),
   moon("Moon", "Earth", 1737.4, [0.3, 0.29, 0.28], 1, 384_400, 27.3217, 0.0549, 5.1, 3.8),
   moon("Io", "Jupiter", 1821.6, [0.8, 0.62, 0.12], 8, 421_800, 1.769138, 0.004, 0, 0.4),
   moon("Europa", "Jupiter", 1560.8, [0.66, 0.6, 0.5], 9, 671_100, 3.551181, 0.009, 0.5, 2.1),
@@ -74,6 +112,8 @@ export const BODIES: Body[] = [
   moon("Titan", "Saturn", 2574.7, [0.68, 0.4, 0.08], 10, 1_221_870, 15.945, 0.029, 0.3, 1.3),
   // Triton goes backwards: its orbit is tipped past 90 degrees.
   moon("Triton", "Neptune", 1353.4, [0.55, 0.45, 0.42], 1, 354_759, 5.876854, 0.00002, 156.9, 2.9),
+  // Charon is so large that the two circle a point in the space between them.
+  { ...moon("Charon", "Pluto", 606, [0.3, 0.29, 0.28], 16, 19_591, 6.3872, 0.0002, 0, 1), recoil: 0.109 },
 ];
 
 const MAPS: Record<string, number> = {

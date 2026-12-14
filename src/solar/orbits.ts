@@ -35,7 +35,7 @@ export function orbitFrame(planet: Body, days: number) {
   return { a, e, axis, side, normal: cross(axis, side) };
 }
 
-/** The eight planetary orbit lines. */
+/** The orbit lines: eight planets, then the dwarf planets. */
 export const paths = (days: number) => BODIES.filter((b) => b.elements).map((b) => orbitFrame(b, days));
 
 /** Heliocentric position in AU. */
@@ -73,10 +73,13 @@ const between = (visible: number, real: number, mix: number) => visible ** (1 - 
 
 function visibleRadius(b: Body) {
   if (b.kind === "star") return 1.2;
-  return (b.kind === "planet" ? 0.25 : 0.11) * Math.sqrt(b.radiusKm / 6371);
+  return (b.kind === "moon" ? 0.11 : 0.25) * Math.sqrt(b.radiusKm / 6371);
 }
 
-export const mapRadius = (b: Body, mix: number) => between(visibleRadius(b), b.radiusKm / AU_KM, mix);
+/** A stretched body's longest radius, against the radius of a ball of the same volume. */
+const longest = (b: Body) => (b.axes ? 1 / Math.cbrt(b.axes[0] * b.axes[1]) : 1);
+
+export const mapRadius = (b: Body, mix: number) => longest(b) * between(visibleRadius(b), b.radiusKm / AU_KM, mix);
 
 function mapMoonOrbit(moon: Body, mix: number) {
   const parent = body(moon.parent!);
@@ -109,20 +112,27 @@ function turnTowards(pole: Vec3, direction: Vec3) {
  */
 export function layout(days: number, mix: number, spinDays = days): Placed[] {
   const centres = new Map<string, Vec3>([["Sun", [0, 0, 0]]]);
-  return BODIES.map((b) => {
+  for (const b of BODIES) {
     if (b.elements) {
       const p = planetPosition(b, days);
       const k = mapDistance(Math.hypot(...p), mix) / Math.hypot(...p);
       centres.set(b.name, [p[0] * k, p[1] * k, p[2] * k]);
     } else if (b.orbit) {
-      centres.set(b.name, sum(centres.get(b.parent!)!, 1, moonDirection(b, days), mapMoonOrbit(b, mix)));
+      const offset = moonDirection(b, days);
+      const length = mapMoonOrbit(b, mix);
+      const middle = centres.get(b.parent!)!;
+      centres.set(b.name, sum(middle, 1, offset, length * (1 - (b.recoil ?? 0))));
+      if (b.recoil) centres.set(b.parent!, sum(middle, 1, offset, -length * b.recoil));
     }
+  }
+  return BODIES.map((b) => {
     const center = centres.get(b.name)!;
     const pole = poleOf(b);
     const turns = (spinDays * 24) / b.rotationHours;
     // Moons are tidally locked: the same face always looks at the planet.
-    const spin = b.orbit
-      ? turnTowards(pole, sum(centres.get(b.parent!)!, 1, center, -1))
+    const facing = b.parent ?? b.lockedTo;
+    const spin = facing
+      ? turnTowards(pole, sum(centres.get(facing)!, 1, center, -1))
       : (turns - Math.floor(turns)) * 2 * Math.PI;
     return { body: b, center, radius: mapRadius(b, mix), pole, spin };
   });

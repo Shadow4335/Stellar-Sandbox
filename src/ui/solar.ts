@@ -5,9 +5,11 @@ import {
   defaultCamera, MAX_DISTANCE, MIN_DISTANCE, orbitBy, project, solid, ZOOM_STOP, zoomBy, type SolarCamera,
 } from "../solar/camera";
 import { FACTS, type Facts } from "../solar/facts";
-import { daysSinceJ2000, layout, paths, type Placed } from "../solar/orbits";
+import { daysSinceJ2000, layout, mapDistance, mapRadius, paths, type Placed } from "../solar/orbits";
 import { pick } from "../solar/pick";
+import { generateBelts, rockToRide, smallPosition, unpack, type Small } from "../solar/belts";
 import { createSolarRenderer } from "../solar/renderer";
+import { advanceRogue, launchRogue, type Rogue } from "../solar/rogue";
 import { rollBy } from "../render/camera";
 import { mountHandControl } from "./hand";
 import { createPacer } from "./pacer";
@@ -25,6 +27,18 @@ const EASE = 1;
 const SPIN_LIMIT = 0.12;
 const ease = (t: number) => t * t * (3 - 2 * t);
 const speedOf = (slider: number) => 10 ** slider;
+/** The speed slider while the rogue crosses: fast enough to watch it wreck the belts. */
+const ROGUE_SPEED = "2.1";
+/** Past this far out, in AU, it is gone. */
+const ROGUE_GONE = 150;
+/** It is a failed star: bigger than Jupiter's glow, dim and red. */
+const ROGUE_BODY = {
+  name: "Rogue star", kind: "star", radiusKm: 71_000, color: [0.5, 0.16, 0.09], surface: 17, tilt: 15, rotationHours: 9,
+} satisfies Placed["body"];
+/** The view from which the whole Kuiper Belt shows. */
+const OUTER = { au: 48, distances: 2.7, elevation: (50 * Math.PI) / 180 };
+/** How near the camera rides to its rock, and how low over the belt it looks. */
+const RIDE = { distance: 0.2, elevation: (9 * Math.PI) / 180 };
 
 export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
   const canvas = root.querySelector("canvas")!;
@@ -66,12 +80,41 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
   let view = camera;
   let stale = true;
 
+  let rogue: Rogue | null = null;
+  /** The rock the camera is riding beside, if any. */
+  let riding: Small | null = null;
+  /** The speed slider as it was before the rogue turned it up. */
+  let calmSpeed: string | null = null;
+  const speedSlider = form.querySelector<HTMLInputElement>("[name=speed]")!;
+
+  /** Where that rock is drawn, at the current scale. */
+  function rockAt(rock: Small, at: number): SolarCamera["target"] {
+    const p = smallPosition(rock, days);
+    const au = Math.hypot(...p);
+    const k = mapDistance(au, at) / au;
+    return [p[0] * k, p[1] * k, p[2] * k];
+  }
+
+  /** The rogue as a body to draw, at the current scale. */
+  function placedRogue(at: number): Placed | undefined {
+    if (!rogue) return;
+    const au = Math.hypot(...rogue.position);
+    const k = mapDistance(au, at) / au;
+    const [x, y, z] = rogue.position;
+    const spin = (spinDays % 1) * 2 * Math.PI * 2;
+    return { body: ROGUE_BODY, center: [x * k, y * k, z * k], radius: 1.6 * mapRadius(ROGUE_BODY, at), pole: [0.26, 0, 0.97], spin };
+  }
+
   const radiusOf = (i: number | null) => (i === null ? 0 : placed[i].radius);
   /** The nearest the body being looked at allows; the Sun is at the centre when none is chosen. */
-  const closest = () => (flight.t < 1 ? MIN_DISTANCE : Math.max(radiusOf(selected ?? 0) * ZOOM_STOP, MIN_DISTANCE));
+  const closest = () => {
+    if (flight.t < 1 || riding) return riding ? 0.05 : MIN_DISTANCE;
+    return Math.max(radiusOf(selected ?? 0) * ZOOM_STOP, MIN_DISTANCE);
+  };
 
   function fly(to: number | null, distance: number) {
     selected = to;
+    riding = null;
     flight = { from: camera.target, distance: camera.distance, to: distance, t: still.matches ? 0.999 : 0 };
     stale = true;
   }
@@ -79,12 +122,13 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
   function showFacts(i: number) {
     const b = BODIES[i];
     const facts = FACTS[b.name];
-    panel.innerHTML = `<button type="button" aria-label="Close">×</button><p class="kicker">${b.kind}</p><h2>${b.name}</h2><dl>${[
+    panel.innerHTML = `<div class="head"><h2>${b.name}</h2><p class="kicker">${b.kind === "dwarf" ? "dwarf planet" : b.kind}</p><button type="button" aria-label="Close">×</button></div><dl>${[
       ["Radius", `${Math.round(b.radiusKm).toLocaleString("en-GB")} km`],
       ...FIELDS.map(([key, title]) => [title, facts[key]]),
     ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl><p class="credit">Surface maps: Solar System Scope, CC BY 4.0</p>`;
     panel.querySelector("button")!.addEventListener("click", () => (panel.hidden = true));
     panel.hidden = false;
+    panel.scrollTop = 0;
   }
 
   const select = (i: number) => {
@@ -93,6 +137,13 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
   };
   const reset = () => {
     panel.hidden = true;
+    rogue = null;
+    renderer?.belts.calm();
+    if (calmSpeed !== null) {
+      speedSlider.value = calmSpeed;
+      calmSpeed = null;
+      sync();
+    }
     fly(null, defaultCamera.distance);
     camera = { ...camera, azimuth: defaultCamera.azimuth, elevation: defaultCamera.elevation, roll: 0 };
   };
@@ -194,6 +245,26 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
   });
   showPaused();
   form.querySelector("#solar-reset")!.addEventListener("click", reset);
+  form.querySelector("#solar-belt")!.addEventListener("click", () => {
+    panel.hidden = true;
+    fly(null, RIDE.distance);
+    riding = rockToRide(unpack(generateBelts()));
+    camera = { ...camera, elevation: RIDE.elevation };
+  });
+  form.querySelector("#solar-outer")!.addEventListener("click", () => {
+    panel.hidden = true;
+    fly(null, OUTER.distances * mapDistance(OUTER.au, mixTarget));
+    camera = { ...camera, elevation: OUTER.elevation };
+  });
+  form.querySelector("#solar-rogue")!.addEventListener("click", () => {
+    renderer?.belts.disturb(days);
+    rogue = launchRogue();
+    calmSpeed ??= speedSlider.value;
+    speedSlider.value = ROGUE_SPEED;
+    sync();
+    paused = false;
+    showPaused();
+  });
   sync();
 
   function updateLabels() {
@@ -218,6 +289,12 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
     if (!moving && !stale) return;
     stale = false;
     if (!paused) {
+      // The belts first: they are stepped from where the rogue was when this frame began.
+      renderer!.belts.integrate(dt * speed(), rogue);
+      if (rogue) {
+        rogue = advanceRogue(rogue, dt * speed());
+        if (Math.hypot(...rogue.position) > ROGUE_GONE) rogue = null;
+      }
       days += dt * speed();
       spinDays += dt * Math.min(speed(), SPIN_LIMIT);
     }
@@ -235,7 +312,8 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
       flight.distance *= k;
       camera = { ...camera, distance: camera.distance * k };
     }
-    const target = selected === null ? defaultCamera.target : placed[selected].center;
+    const target = riding ? rockAt(riding, eased)
+      : selected === null ? defaultCamera.target : placed[selected].center;
     if (flight.t < 1) {
       flight.t = Math.min(flight.t + dt / EASE, 1);
       const k = ease(flight.t);
@@ -250,7 +328,7 @@ export function mountSolar(root: HTMLElement, gpu: Gpu | null): Sim {
     }
     view = solid(camera, placed);
     // Surfaces drift in step with the spin clock, so they freeze when paused.
-    renderer!.draw({ camera: view, placed, paths: paths(days), mix: eased, time: (spinDays * 8) % 1000 });
+    renderer!.draw({ camera: view, placed, paths: paths(days), mix: eased, time: (spinDays * 8) % 1000, days, rogue: placedRogue(eased) });
     updateLabels();
     const date = new Date(Date.UTC(2000, 0, 1, 12) + days * 86_400_000);
     const text = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

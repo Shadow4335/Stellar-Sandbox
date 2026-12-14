@@ -85,7 +85,7 @@ test("Saturn's rings have smooth edges", async () => {
     const out = target(gpu, { size: [w * times, h * times] });
     const renderer = createSolarRenderer(gpu, out);
     renderer.resize(w * times, h * times);
-    renderer.draw({ camera, placed, paths: paths(9800), mix: 0, time: 0 });
+    renderer.draw({ camera, placed, paths: paths(9800), mix: 0, time: 0, days: 9800 });
     return out.color.read({ mipLevel: 0, region: "all" });
   };
   // A box round the leftmost tip of the outer ring.

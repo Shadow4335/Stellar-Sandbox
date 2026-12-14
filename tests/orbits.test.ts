@@ -73,7 +73,27 @@ describe("orbits", () => {
     expect(earth(0.25).spin).toBeGreaterThan(1);
   });
 
-  test("has the Sun, eight planets and seven moons", () => {
-    expect(["star", "planet", "moon"].map((k) => BODIES.filter((b) => b.kind === k).length)).toEqual([1, 8, 7]);
+  test("has the Sun, eight planets, five dwarf planets and eight moons, planets listed before moons", () => {
+    expect(["star", "planet", "dwarf", "moon"].map((k) => BODIES.filter((b) => b.kind === k).length)).toEqual([1, 8, 5, 8]);
+    expect(BODIES.slice(-8).every((b) => b.kind === "moon")).toBe(true);
+  });
+
+  // Distance from the Sun on 2000-01-01, from each body's published orbit, in AU.
+  test.each([["Ceres", 2.55], ["Pluto", 30.22], ["Haumea", 51.2], ["Makemake", 52.3], ["Eris", 96.9]])(
+    "%s is as far out as it was at J2000", (name, au) => {
+      expect(Math.abs(Math.hypot(...planetPosition(body(name), 0)) / au - 1)).toBeLessThan(0.02);
+    });
+
+  test.each([0, 1])("Pluto and Charon swing about a point between them at mix %f", (mix) => {
+    for (const days of [0, 1.6, 3.2]) {
+      const placed = layout(days, mix);
+      const [pluto, charon] = ["Pluto", "Charon"].map((n) => placed.find((p) => p.body.name === n)!);
+      const sun = planetPosition(body("Pluto"), days);
+      const k = mapDistance(Math.hypot(...sun), mix) / Math.hypot(...sun);
+      const middle = sun.map((v) => v * k);
+      const share = gap(pluto.center, middle) / gap(pluto.center, charon.center);
+      expect(share).toBeCloseTo(0.109, 3);
+      expect(gap(charon.center, middle) / gap(pluto.center, charon.center)).toBeCloseTo(0.891, 3);
+    }
   });
 });

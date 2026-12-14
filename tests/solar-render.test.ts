@@ -17,7 +17,7 @@ test.each([0, 1])("draws the Sun in the middle of a dark sky at scale mix %f", a
   const out = target(gpu, { size: [W, H] });
   const renderer = createSolarRenderer(gpu, out);
   renderer.resize(W, H);
-  renderer.draw({ camera: defaultCamera, placed: layout(9800, mix), paths: paths(9800), mix, time: 0 });
+  renderer.draw({ camera: defaultCamera, placed: layout(9800, mix), paths: paths(9800), mix, time: 0, days: 9800 });
   const pixels = await out.color.read({ mipLevel: 0, region: "all" });
   const light = (x: number, y: number) => pixels[(y * W + x) * 4] + pixels[(y * W + x) * 4 + 1] + pixels[(y * W + x) * 4 + 2];
   expect(light(W / 2, H / 2)).toBeGreaterThan(300);
@@ -38,7 +38,7 @@ test("a surface map is what shows on the body", async () => {
   for (let layer = 0; layer < MAP_FILES.length; layer++) renderer.maps.put(layer, blue);
   renderer.maps.finish();
   const camera = { ...defaultCamera, distance: 6 };
-  renderer.draw({ camera, placed: layout(9800, 0), paths: paths(9800), mix: 0, time: 0 });
+  renderer.draw({ camera, placed: layout(9800, 0), paths: paths(9800), mix: 0, time: 0, days: 9800 });
   const pixels = await out.color.read({ mipLevel: 0, region: "all" });
   const centre = ((H / 2) * W + W / 2) * 4;
   expect(pixels[centre + 2]).toBeGreaterThan(pixels[centre] + 60);

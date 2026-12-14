@@ -13,7 +13,7 @@ const f = (mass: string, distance: string, day: string, year: string, moons: str
   ({ mass, distance, day, year, moons, temperature });
 
 export const FACTS: Record<string, Facts> = {
-  Sun: f("1,988,500 × 10²⁴ kg", "Centre of the system", "25 days at the equator", "About 230 million years round the galaxy", "8 planets", "5,500 °C at the surface"),
+  Sun: f("1,988,500 × 10²⁴ kg", "Centre of the system", "25 days at the equator", "About 230 million years round the galaxy", "8 planets and 5 dwarf planets", "5,500 °C at the surface"),
   Mercury: f("0.330 × 10²⁴ kg", "57.9 million km from the Sun", "4,223 hours", "88 days", "0", "167 °C"),
   Venus: f("4.87 × 10²⁴ kg", "108.2 million km from the Sun", "2,802 hours", "224.7 days", "0", "464 °C"),
   Earth: f("5.97 × 10²⁴ kg", "149.6 million km from the Sun", "24 hours", "365.2 days", "1", "15 °C"),
@@ -28,5 +28,11 @@ export const FACTS: Record<string, Facts> = {
   Ganymede: f("0.148 × 10²⁴ kg", "1.07 million km from Jupiter", "7.15 days", "7.15 days round Jupiter", "0", "about −160 °C"),
   Callisto: f("0.108 × 10²⁴ kg", "1.88 million km from Jupiter", "16.7 days", "16.7 days round Jupiter", "0", "about −140 °C"),
   Titan: f("0.135 × 10²⁴ kg", "1.22 million km from Saturn", "15.9 days", "15.9 days round Saturn", "0", "about −179 °C"),
+  Ceres: f("0.000938 × 10²⁴ kg", "414 million km from the Sun", "9.1 hours", "4.6 years", "0", "about −105 °C"),
+  Pluto: f("0.0130 × 10²⁴ kg", "5,906 million km from the Sun", "153 hours", "248 years", "5", "about −225 °C"),
+  Haumea: f("0.0040 × 10²⁴ kg", "6,450 million km from the Sun", "3.9 hours", "284 years", "2", "about −240 °C"),
+  Makemake: f("0.0031 × 10²⁴ kg", "6,800 million km from the Sun", "22.8 hours", "306 years", "1", "about −240 °C"),
+  Eris: f("0.0166 × 10²⁴ kg", "10,150 million km from the Sun", "15.8 days", "559 years", "1", "about −243 °C"),
+  Charon: f("0.00159 × 10²⁴ kg", "19,600 km from Pluto", "6.4 days", "6.4 days round Pluto", "0", "about −220 °C"),
   Triton: f("0.0214 × 10²⁴ kg", "354,800 km from Neptune", "5.9 days", "5.9 days round Neptune, backwards", "0", "about −235 °C"),
 };

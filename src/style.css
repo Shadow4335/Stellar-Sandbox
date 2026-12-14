@@ -183,6 +183,8 @@ canvas.stage, :is(#sim, #solar) canvas { width: 100%; height: 100%; display: blo
     linear-gradient(var(--line-2), #0000) center / 1px 100% no-repeat;
 }
 .segmented { width: 300px; }
+/* The solar console carries more buttons, so its switch is narrower. */
+@media (min-width: 561px) { .controls .segmented { width: 230px; } }
 .segmented input { position: absolute; opacity: 0; pointer-events: none; }
 .segmented span {
   position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; min-height: 48px;
@@ -269,22 +271,52 @@ output {
 }
 .labels span.selected { color: var(--accent); border-color: var(--accent); }
 
-/* Facts, set like the poster's top corner. */
+/* Facts: a glass card under the entry's sphere, edged with its gradient. */
 .facts {
+  --pad: 22px;
   position: absolute; top: 80px; right: 28px; width: min(344px, calc(100vw - 56px)); max-height: calc(100vh - 250px);
-  overflow: auto; padding: 14px 20px 18px; background: var(--grain), var(--panel); border-top: 1px solid var(--line-2);
+  overflow: auto; padding: 0 var(--pad) 14px; border: 1px solid transparent; border-radius: 26px;
+  background:
+    var(--grain) padding-box,
+    radial-gradient(ellipse 100% 55% at 0% 100%, #2c5a5c99, #0000 70%) padding-box,
+    linear-gradient(#141a22ed, #141a22ed) padding-box,
+    linear-gradient(210deg, var(--sand), var(--ember) 14%, var(--flare) 26%, var(--maroon) 40%, #ffffff29 56%, var(--teal)) border-box;
+  backdrop-filter: blur(16px);
   animation: enter 0.7s var(--ease);
 }
 @keyframes enter { from { opacity: 0; translate: 24px 0; filter: blur(8px); } }
-.facts .kicker { margin: 0; color: var(--accent); text-align: right; text-transform: capitalize; animation: type 0.9s steps(12); }
-.facts h2 { margin: 0 0 12px; font-size: 50px; line-height: 1; text-align: right; }
-.facts dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; margin: 0; }
-.facts dl div { padding: 8px 0; border-top: 1px solid var(--line); }
+.facts .head { position: relative; isolation: isolate; overflow: hidden; margin: 0 calc(-1 * var(--pad)); padding: 26px var(--pad) 18px; }
+/* The sphere from the entry, rising out of the corner, inside the poster's hairline orbit. */
+.facts .head::before, .facts .head::after {
+  content: ""; position: absolute; z-index: -1; border-radius: 50%; aspect-ratio: 1;
+}
+.facts .head::before {
+  width: 144px; top: -34px; right: -26px; box-shadow: 0 0 56px #e8442c59;
+  background: radial-gradient(circle at 26% 70%, var(--sand), var(--ember) 20%, var(--flare) 34%, var(--maroon) 47%, #233238 63%, #171c24 78%);
+}
+.facts .head::after { width: 184px; top: -54px; right: -46px; border: 1px solid #ffffff3d; }
+.facts h2 { margin: 0; font-size: 40px; line-height: 1.1; text-shadow: 0 0 14px #000, 0 0 3px #000; }
+.facts .kicker {
+  display: inline-block; margin: 8px 0 0; padding: 1px 12px; border: 1px solid var(--line-2); border-radius: var(--r-pill);
+  background: #141a22a6; color: var(--ink); font-size: 12px; text-transform: capitalize; animation: type 0.9s steps(12);
+}
+.facts dl {
+  margin: 0; padding-top: 2px;
+  background: linear-gradient(90deg, var(--sand), var(--ember) 22%, var(--flare) 45%, var(--maroon) 68%, var(--teal)) top / 100% 2px no-repeat;
+}
+.facts dl div {
+  display: grid; grid-template-columns: 88px 1fr; align-items: baseline; gap: 12px; padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.facts dl div:first-child { border-top: 0; }
 .facts h2, .facts dl { animation: rise 0.5s var(--ease); }
 .facts dt { margin: 0; color: var(--dim); font-size: 12px; }
-.facts dd { margin: 2px 0 0; color: var(--ink); font-size: 15px; line-height: 1.4; }
-.facts button { float: left; width: 44px; height: 44px; padding: 0; font-size: 20px; }
-.facts .credit { margin: 12px 0 0; font-size: 11px; color: var(--dim); }
+.facts dd { margin: 0; color: var(--ink); font-size: 15px; line-height: 1.4; text-align: right; }
+.facts button {
+  position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; min-height: 0; padding: 0; font-size: 19px;
+  background: #141a22b8;
+}
+.facts .credit { margin: 6px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--dim); }
 /* The camera preview moves left while the card holds the right-hand side. */
 #solar:has(.facts:not([hidden])) #hand-view { right: auto; left: 28px; }
 
@@ -391,8 +423,9 @@ dd { margin: 4px 0 0; color: var(--dim); }
   .kicker { font-size: 11px; }
   #hand-view { top: 130px; right: 10px; width: 120px; }
   #hand-view figcaption::before { display: none; }
-  .facts { top: 130px; left: 8px; right: 8px; width: auto; max-height: 30vh; padding: 10px 16px 14px; }
-  .facts h2 { font-size: 34px; }
+  .facts { --pad: 16px; top: 130px; left: 8px; right: 8px; width: auto; max-height: 30vh; border-radius: 20px; }
+  .facts .head { padding-block: 16px 12px; }
+  .facts h2 { font-size: 30px; }
   #solar:has(.facts:not([hidden])) #hand-view { top: calc(30vh + 138px); left: 8px; }
   /* The dock becomes a bottom sheet: scale switch, then the buttons, then the sliders. */
   #controls, .controls {
@@ -403,6 +436,8 @@ dd { margin: 4px 0 0; color: var(--dim); }
   .dials::before, .pair::before, .launch::before, .controls > .field::before { display: none; }
   .segmented { width: 100%; }
   #solar-pause, #solar-reset, .controls #hand { order: 1; }
+  /* The three journeys share a row of their own. */
+  #solar-belt, #solar-outer, #solar-rogue { flex: 1 1 28%; min-width: 0; padding-inline: 4px; font-size: 12px; }
   /* The black hole's main row. Everything else waits behind More. */
   #pause, #drop, .more { display: block; flex: 1 1 0; min-width: 0; padding-inline: 6px; font-size: 15px; letter-spacing: 0.06em; order: 1; }
   #drop { flex-grow: 1.7; }

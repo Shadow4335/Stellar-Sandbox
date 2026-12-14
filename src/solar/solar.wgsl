@@ -16,6 +16,7 @@ struct Scene {
   count: u32,
   time: f32,
   textured: u32,
+  dust: f32,
 }
 
 struct Body {
@@ -26,6 +27,9 @@ struct Body {
   color: vec3f,
   surface: f32,
   layer: f32,
+  /** The two shorter axes of a body that is not round, as shares of its radius. */
+  flatY: f32,
+  flatZ: f32,
 }
 
 struct Path {
@@ -180,6 +184,54 @@ fn surfaceColour(b: Body, n: vec3f) -> vec3f {
       let crack = 1.0 - smoothstep(0.0, 0.05, abs(fbm(q * 4.0) - 0.5));
       return mix(base, vec3f(0.3, 0.12, 0.05), crack * 0.7);
     }
+    case 11u: {
+      // Ceres: dark rock, with the bright salt beds of one young crater.
+      let salt = smoothstep(0.16, 0.02, length(q - vec3f(0.77, 0.51, 0.34)));
+      let crumbs = smoothstep(0.1, 0.01, length(q - vec3f(0.66, 0.63, 0.41)));
+      let rock = base * (0.5 + 0.7 * fbm(q * 3.0) + 0.3 * noise(q * 22.0));
+      return mix(rock, vec3f(0.95, 0.95, 0.9), max(salt, crumbs) * 0.9);
+    }
+    case 12u: {
+      // Pluto: tan ice, a dark red band along the equator and the pale heart of frozen nitrogen.
+      let ragged = fbm(q * 3.0);
+      // Measured from the heart, which faces away from Charon. The dark band starts just west of it.
+      let p = vec2f(atan2(-q.y, -q.x), asin(clamp(q.z, -1.0, 1.0)) - 0.22);
+      let west = smoothstep(-2.9, -2.2, p.x) * smoothstep(-0.25, -0.55, p.x + (ragged - 0.5) * 0.8);
+      let dark = smoothstep(0.34, 0.14, abs(q.z + 0.1 + (ragged - 0.5) * 0.5)) * west;
+      var colour = base * (0.75 + 0.5 * fbm(q * 6.0));
+      colour = mix(colour, vec3f(0.09, 0.035, 0.02), dark);
+      let north = smoothstep(0.5, 0.9, q.z + (ragged - 0.5) * 0.4);
+      colour = mix(colour, vec3f(0.6, 0.47, 0.3), north);
+      let lobes = min(length((p - vec2f(-0.27, 0.12)) * vec2f(1.0, 1.15)), length((p - vec2f(0.27, 0.1)) * vec2f(1.15, 1.3)));
+      let point = length((p - vec2f(-0.05, -0.2)) * vec2f(1.25, 1.0));
+      let heart = smoothstep(0.44, 0.32, min(lobes, point) + (fbm(q * 9.0) - 0.5) * 0.3);
+      return mix(colour, vec3f(0.92, 0.84, 0.72) * (0.92 + 0.16 * noise(q * 24.0)), heart);
+    }
+    case 13u: {
+      // Haumea: bright water ice with one reddish patch.
+      let patchRed = smoothstep(0.55, 0.2, length(q - vec3f(0.95, 0.2, 0.15)) + (fbm(q * 5.0) - 0.5) * 0.4);
+      let ice = base * (0.45 + 0.6 * fbm(q * 3.0) + 0.25 * noise(q * 17.0));
+      return mix(ice, vec3f(0.45, 0.2, 0.13), patchRed);
+    }
+    case 14u: {
+      // Frozen methane, stained in broad dark blotches.
+      let stain = smoothstep(0.45, 0.68, fbm(q * 2.4 + 8.0));
+      return base * (1.0 - 0.6 * stain) * (0.6 + 0.6 * fbm(q * 7.0) + 0.25 * noise(q * 23.0));
+    }
+    case 15u: {
+      let frost = smoothstep(0.42, 0.66, fbm(q * 2.5 + 4.0));
+      return mix(base * vec3f(0.55, 0.47, 0.4), base * 0.9, frost) * (0.75 + 0.35 * fbm(q * 9.0) + 0.15 * noise(q * 31.0));
+    }
+    case 16u: {
+      // Charon: grey, with a dark red cap at the north pole.
+      let cap = smoothstep(0.55, 0.85, q.z + (fbm(q * 5.0) - 0.5) * 0.4);
+      return mix(base * (0.75 + 0.5 * fbm(q * 6.0)), vec3f(0.2, 0.07, 0.04), cap);
+    }
+    case 17u: {
+      // The rogue: a dark giant, still warm from its birth, banded and faintly glowing.
+      let band = sin((lat + fbm(q * 4.0) * 0.14) * 17.0) * 0.5 + 0.5;
+      return mix(base * 0.35, base * 1.2, band) * (0.8 + 0.4 * fbm(q * vec3f(5.0, 5.0, 20.0)));
+    }
     default: {
       return base * (0.9 + 0.15 * fbm(q * 2.0));
     }
@@ -196,6 +248,8 @@ fn atmosphere(surface: u32) -> vec4f {
     case 6u: { return vec4f(0.6, 0.5, 0.33, 0.02); }
     case 7u: { return vec4f(0.3, 0.6, 0.75, 0.04); }
     case 10u: { return vec4f(0.85, 0.45, 0.08, 0.12); }
+    case 12u: { return vec4f(0.3, 0.45, 0.75, 0.05); }
+    case 17u: { return vec4f(0.8, 0.25, 0.12, 0.1); }
     default: { return vec4f(0.0); }
   }
 }
@@ -206,6 +260,29 @@ fn airColour(surface: u32, day: vec3f, facing: f32) -> vec3f {
     return day;
   }
   return mix(vec3f(0.55, 0.36, 0.34), day, smoothstep(-0.05, 0.3, facing));
+}
+
+/** The ray's distance to a stretched body, found as to a ball in the body's own squashed frame; or -1. */
+fn ellipsoid(b: Body, dir: vec3f) -> f32 {
+  let squash = vec3f(1.0, b.flatY, b.flatZ) * b.radius;
+  let o = bodyFrame(b, -b.center) / squash;
+  let d = bodyFrame(b, dir) / squash;
+  let a = dot(d, d);
+  let half = dot(o, d);
+  let inside = half * half - a * (dot(o, o) - 1.0);
+  if (inside < 0.0) {
+    return -1.0;
+  }
+  return (-half - sqrt(inside)) / a;
+}
+
+fn ellipsoidNormal(b: Body, p: vec3f) -> vec3f {
+  let e1 = normalize(cross(vec3f(0.0, 1.0, 0.0), b.pole));
+  let e2 = cross(b.pole, e1);
+  let c = cos(b.spin);
+  let s = sin(b.spin);
+  let local = bodyFrame(b, p - b.center) / (vec3f(1.0, b.flatY * b.flatY, b.flatZ * b.flatZ) * b.radius * b.radius);
+  return normalize((e1 * c + e2 * s) * local.x + (e2 * c - e1 * s) * local.y + b.pole * local.z);
 }
 
 fn shadeSun(b: Body, n: vec3f, mu: f32, lod: f32) -> vec3f {
@@ -226,8 +303,11 @@ fn shadeSun(b: Body, n: vec3f, mu: f32, lod: f32) -> vec3f {
 
 fn shadeBody(i: u32, dir: vec3f, p: vec3f) -> vec3f {
   let b = bodies[i];
-  var n = normalize(p - b.center);
   let kind = u32(b.surface);
+  var n = normalize(p - b.center);
+  if (b.flatY < 1.0) {
+    n = ellipsoidNormal(b, p);
+  }
   let mu = max(dot(n, -dir), 0.0);
   // Texels per pixel at the middle of the disc picks the smaller copy of the map.
   let pixel = 2.0 * scene.view.y / scene.resolution.y;
@@ -261,7 +341,7 @@ fn shadeBody(i: u32, dir: vec3f, p: vec3f) -> vec3f {
     n = normalize(n - across * east * 2.2 + up * south * 2.2);
   }
 
-  if (!mapped && kind == 1u) {
+  if (!mapped && (kind == 1u || kind == 11u || (kind >= 14u && kind <= 16u))) {
     let across = normalize(cross(b.pole, n) + vec3f(1e-5));
     let up = cross(n, across);
     let here = ground(q);
@@ -287,6 +367,9 @@ fn shadeBody(i: u32, dir: vec3f, p: vec3f) -> vec3f {
     }
   }
   var out = colour * (0.012 + 1.2 * lit);
+  if (kind == 17u) {
+    out += colour * 0.35;
+  }
 
   if (kind == 3u && scene.textured == 1u) {
     let day = smoothstep(-0.12, 0.2, facing);
@@ -397,6 +480,37 @@ fn ground(q: vec3f) -> f32 {
   return craters(q, 3.0) + craters(q.yzx, 6.0) + craters(q.zxy, 13.0) + 0.008 * fbm(q * 11.0);
 }
 
+/** Fine dust along the belts, ground off their rocks: its glow where the ray crosses their plane. */
+fn beltDust(dir: vec3f, nearest: f32) -> vec3f {
+  let t = scene.sun.z / dir.z;
+  if (t <= 0.0 || t > nearest) {
+    return vec3f(0.0);
+  }
+  let q = (dir * t - scene.sun).xy;
+  let r = length(q);
+  let au = mix((r / scene.compress) * (r / scene.compress), r, scene.mixReal);
+  // Thinned where Jupiter has cleared the belt.
+  var main = smoothstep(2.0, 2.35, au) * smoothstep(3.5, 3.05, au);
+  main *= 1.0 - 0.7 * exp(-pow((au - 2.5) * 22.0, 2.0)) - 0.55 * exp(-pow((au - 2.83) * 26.0, 2.0));
+  let outer = smoothstep(36.0, 42.0, au) * smoothstep(52.0, 45.0, au);
+  if (main + outer <= 0.0) {
+    return vec3f(0.0);
+  }
+  // Lanes and clumps within it.
+  let around = q / r;
+  let lanes = 0.8 + 0.4 * noise(vec3f(au * 5.0, 0.5, 0.5));
+  let clumps = 0.15 + 1.7 * fbm(vec3f(around * 3.5 + au, au * 3.0));
+  // Seen edge-on there is more of it in the way. Close by it thins to nothing.
+  let through = min(1.0 / max(abs(dir.z), 0.05), 2.0) * smoothstep(0.1, 2.0, t);
+  let glow = vec3f(0.013, 0.01, 0.007) * main + vec3f(0.0022, 0.0028, 0.0045) * outer;
+  return glow * lanes * clumps * through * scene.dust;
+}
+
+/** One triangle over the whole view. */
+@vertex fn vs_main(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  return vec4f(f32((i << 1u) & 2u) * 2.0 - 1.0, f32(i & 2u) * 2.0 - 1.0, 0.0, 1.0);
+}
+
 @fragment fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let uv = position.xy / scene.resolution;
   let screen = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0) * scene.view;
@@ -416,11 +530,16 @@ fn ground(q: vec3f) -> f32 {
       continue;
     }
     // Pixels on the limb are only partly covered by the body.
-    let t = along - sqrt(max(radius * radius - off * off, 0.0));
+    var t = along - sqrt(max(radius * radius - off * off, 0.0));
+    var covered = clamp((radius - off) / soft + 0.5, 0.0, 1.0);
+    if (bodies[i].flatY < 1.0) {
+      t = ellipsoid(bodies[i], dir);
+      covered = 1.0;
+    }
     if (t > 0.0 && t < nearest) {
       nearest = t;
       found = i32(i);
-      cover = clamp((radius - off) / soft + 0.5, 0.0, 1.0);
+      cover = covered;
     }
   }
   let across = normalize(dir + scene.right * pixel) - dir;
@@ -452,9 +571,13 @@ fn ground(q: vec3f) -> f32 {
       let true_r = path.a * (1.0 - path.e * path.e) / (1.0 + path.e * dot(q, path.axis) / r);
       let drawn = mix(scene.compress * sqrt(true_r), true_r, scene.mixReal);
       let width = t * pixel / max(abs(facing), 0.1);
-      colour += vec3f(0.05, 0.065, 0.11) * (1.0 - smoothstep(0.4 * width, 1.4 * width, abs(r - drawn)));
+      // The dwarf planets' orbits, listed after the planets', are fainter.
+      let strength = select(1.0, 0.45, j >= 8u);
+      colour += strength * vec3f(0.05, 0.065, 0.11) * (1.0 - smoothstep(0.4 * width, 1.4 * width, abs(r - drawn)));
     }
   }
+
+  colour += beltDust(dir, nearest);
 
   // Saturn's rings, lit by the Sun and shadowed by the planet.
   let saturn = bodies[scene.ringed];

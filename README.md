@@ -39,6 +39,16 @@ days per second, so their surfaces do not flicker.
 Surface maps in `public/textures/` are by [Solar System Scope](https://www.solarsystemscope.com/textures/),
 CC BY 4.0, fetched from Wikimedia Commons. The moons other than our own are procedural.
 
+- Five dwarf planets (orbits from the JPL Small-Body Database) and Charon, which circles a point
+  outside Pluto along with it.
+- About 24,000 bodies in the asteroid and Kuiper belts, each on its own orbit, with Jupiter's gaps,
+  Trojans and Hildas and Neptune's Plutinos. Sizes are far larger than the truth so they can be seen.
+- **Into the belt** rides beside a rock in the asteroid belt.
+- **Outer system** pulls back to the Kuiper Belt.
+- **Rogue star** sends a brown dwarf through. The belts then move under the gravity of the Sun and
+  the dwarf; the planets stay on their orbits. **Reset view** restores the belts.
+
+
 ## How it works
 
 `src/physics/` holds the tested CPU versions: Kerr light rays in Cartesian Kerr-Schild coordinates, the

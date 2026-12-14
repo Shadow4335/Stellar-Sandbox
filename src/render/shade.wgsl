@@ -1,5 +1,6 @@
 // Per-frame shading: march the gas along the baked passes through the disk layer.
 
+import { milkyWay, starField } from "./sky.wgsl";
 import { fbm, readStreaks } from "./streaks.wgsl";
 
 struct Shade {
@@ -132,7 +133,11 @@ fn march(light: Light, start: vec3f, end: vec3f, lambda: f32, eCam: f32, jitter:
     }
     // Freshly disturbed gas holds together as a bright knot instead of following the fine texture.
     let heat = clamp(flow.y, 0.0, 1.0);
-    let n = mix(smoothstep(0.36, 0.66, turbulence(r, phi, height)), 1.0, 0.85 * heat);
+    // Detail finer than one step across the radius cannot be sampled: it would weave a pattern into the
+    // disk, so it fades to its average instead.
+    let fine = smoothstep(0.15, 0.6, ds * abs(dot(normalize(x.xy), (end - start).xy / length3)));
+    let texture = mix(smoothstep(0.36, 0.66, turbulence(r, phi, height)), 0.5, fine);
+    let n = mix(texture, 1.0, 0.85 * heat);
     // Turbulent gas billows: denser patches stand taller.
     let puff = height / (0.35 + 0.8 * n);
     let density = flow.x * exp(-0.5 * puff * puff) * (0.04 + 1.8 * n * n * n);
@@ -157,25 +162,30 @@ fn hash(p: vec3f) -> f32 {
   return fract((q.x + q.y) * q.z);
 }
 
-fn starLayer(direction: vec3f, scale: f32, density: f32) -> vec3f {
-  let p = direction * scale;
-  let cell = floor(p);
-  if (hash(cell) > density) {
-    return vec3f(0.0);
-  }
-  let centre = cell + 0.25 + 0.5 * vec3f(hash(cell + 1.7), hash(cell + 4.3), hash(cell + 9.1));
-  let spot = smoothstep(0.22, 0.0, length(p - centre));
-  let tint = mix(vec3f(0.7, 0.8, 1.0), vec3f(1.0, 0.85, 0.65), hash(cell + 2.9));
-  return tint * spot * (0.15 + 2.0 * pow(hash(cell + 5.5), 6.0));
+const GALAXY: vec3f = vec3f(0.254, 0.356, 0.899);
+
+fn stars(direction: vec3f, across: vec3f, down: vec3f) -> vec3f {
+  // The Milky Way gives the lensing something large to warp.
+  let cloud = fbm(lattice, wrap, direction * 5.0);
+  let dust = fbm(lattice, wrap, direction * 11.0 + 3.0);
+  return milkyWay(direction, GALAXY, cloud, dust) + starField(direction, across, down, GALAXY);
 }
 
-fn stars(direction: vec3f) -> vec3f {
-  // A faint tilted band of gas, so the lensing has something large to warp.
-  let tilted = dot(direction, normalize(vec3f(0.25, 0.35, 0.9)));
-  let band = exp(-tilted * tilted * 18.0);
-  let cloud = fbm(lattice, wrap, direction * 5.0);
-  let nebula = vec3f(0.018, 0.022, 0.036) * band * cloud * cloud * 2.5;
-  return nebula + starLayer(direction, 60.0, 0.09) + starLayer(direction, 140.0, 0.08) * 0.6;
+fn escapes(at: vec2i) -> bool {
+  return all(at >= vec2i(0)) && all(at < vec2i(textureDimensions(rays))) && textureLoad(rays, at, 0, 0).w > 0.5;
+}
+
+/** How the sky direction changes from one pixel to the next. Two pixels each way steadies the half floats. */
+fn skyStep(at: vec2i, step: vec2i, own: vec3f) -> vec3f {
+  let ahead = at + 2 * step;
+  let behind = at - 2 * step;
+  let forwards = escapes(ahead);
+  let backwards = escapes(behind);
+  let a = select(own, textureLoad(rays, ahead, 1, 0).xyz, forwards);
+  let b = select(own, textureLoad(rays, behind, 1, 0).xyz, backwards);
+  let pixels = select(0.0, 2.0, forwards) + select(0.0, 2.0, backwards);
+  // With nothing to compare against, call the pixel huge, which leaves it without stars.
+  return select(vec3f(1.0), (a - b) / pixels, pixels > 0.0);
 }
 
 @fragment fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
@@ -197,7 +207,10 @@ fn stars(direction: vec3f) -> vec3f {
   if (header.w > 0.5) {
     // Starlight falling towards the camera arrives slightly blueshifted.
     let boost = mix(1.0, eCam * eCam * eCam, shade.physics);
-    color += stars(normalize(textureLoad(rays, at, 1, 0).xyz)) * boost * light.through;
+    let sky = textureLoad(rays, at, 1, 0).xyz;
+    let across = skyStep(at, vec2i(1, 0), sky);
+    let down = skyStep(at, vec2i(0, 1), sky);
+    color += stars(normalize(sky), across, down) * boost * light.through;
   }
   return vec4f(color, 1.0);
 }

@@ -1,6 +1,8 @@
 // The solar system in one pass: each pixel's ray is tested against every sphere, Saturn's rings and
 // the orbit lines. Positions arrive relative to the camera, which keeps tiny moons exact in f32.
 
+import { milkyWay, starField } from "../render/sky.wgsl";
+
 struct Scene {
   forward: vec3f,
   mixReal: f32,
@@ -133,8 +135,10 @@ fn surfaceColour(b: Body, n: vec3f) -> vec3f {
       return base * (2.2 + 2.0 * fbm(q * 14.0));
     }
     case 1u: {
-      let pits = smoothstep(0.62, 0.8, noise(q * 17.0));
-      return base * (0.55 + 0.9 * fbm(q * 5.0)) * (1.0 - 0.35 * pits);
+      // Old dark plains, paler highlands, and bright splashes where young craters dug up clean ice.
+      let plains = smoothstep(0.42, 0.62, fbm(q * 2.2 + 5.0));
+      let splash = smoothstep(0.0, 0.012, craters(q.yzx, 6.0)) + smoothstep(0.0, 0.006, craters(q.zxy, 13.0));
+      return base * (0.75 + 0.55 * fbm(q * 6.0)) * (1.0 - 0.35 * plains) * (1.0 + 0.5 * splash);
     }
     case 2u: {
       return base * (0.8 + 0.35 * fbm(vec3f(q.xy * 2.0, lat * 7.0 + fbm(q * 3.0) * 2.0)));
@@ -170,7 +174,7 @@ fn surfaceColour(b: Body, n: vec3f) -> vec3f {
       var colour = mix(base, vec3f(0.62, 0.27, 0.05), smoothstep(0.45, 0.65, fbm(q * 3.5)));
       colour = mix(colour, vec3f(0.72, 0.68, 0.45), smoothstep(0.52, 0.7, fbm(q * 5.0 + 4.0)));
       colour = mix(colour, vec3f(0.06, 0.025, 0.01), smoothstep(0.66, 0.74, fbm(q * 9.0 + 2.0)));
-      return colour * (0.8 + 0.4 * noise(q * 40.0));
+      return colour * (0.9 + 0.2 * noise(q * 40.0));
     }
     case 9u: {
       let crack = 1.0 - smoothstep(0.0, 0.05, abs(fbm(q * 4.0) - 0.5));
@@ -194,6 +198,14 @@ fn atmosphere(surface: u32) -> vec4f {
     case 10u: { return vec4f(0.85, 0.45, 0.08, 0.12); }
     default: { return vec4f(0.0); }
   }
+}
+
+/** Earth's air turns orange where sunlight has crossed the most of it, along the line of dawn and dusk. */
+fn airColour(surface: u32, day: vec3f, facing: f32) -> vec3f {
+  if (surface != 3u) {
+    return day;
+  }
+  return mix(vec3f(0.55, 0.36, 0.34), day, smoothstep(-0.05, 0.3, facing));
 }
 
 fn shadeSun(b: Body, n: vec3f, mu: f32, lod: f32) -> vec3f {
@@ -249,6 +261,15 @@ fn shadeBody(i: u32, dir: vec3f, p: vec3f) -> vec3f {
     n = normalize(n - across * east * 2.2 + up * south * 2.2);
   }
 
+  if (!mapped && kind == 1u) {
+    let across = normalize(cross(b.pole, n) + vec3f(1e-5));
+    let up = cross(n, across);
+    let here = ground(q);
+    let east = ground(bodyFrame(b, normalize(n + across * 0.006))) - here;
+    let north = ground(bodyFrame(b, normalize(n + up * 0.006))) - here;
+    n = normalize(n - (across * east + up * north) * 38.0);
+  }
+
   let facing = dot(n, light);
   var lit = max(facing, 0.0);
   if (kind == 1u) {
@@ -286,7 +307,7 @@ fn shadeBody(i: u32, dir: vec3f, p: vec3f) -> vec3f {
   let air = atmosphere(kind);
   if (air.w > 0.0) {
     let haze = pow(1.0 - mu, 2.5) * min(air.w * 12.0, 0.8);
-    out = mix(out, air.rgb * smoothstep(-0.2, 0.5, facing), haze);
+    out = mix(out, airColour(kind, air.rgb, facing) * smoothstep(-0.2, 0.5, facing), haze);
   }
   return out;
 }
@@ -304,8 +325,9 @@ fn halo(b: Body, dir: vec3f, pixel: f32) -> vec3f {
     return vec3f(0.0);
   }
   height = max(height, 0.0);
-  let day = smoothstep(-0.35, 0.5, dot(normalize(off), normalize(scene.sun - b.center)));
-  return air.rgb * exp(-height / (air.w * 0.4)) * day * 0.8;
+  let facing = dot(normalize(off), normalize(scene.sun - b.center));
+  let day = smoothstep(-0.35, 0.5, facing);
+  return airColour(u32(b.surface), air.rgb, facing) * exp(-height / (air.w * 0.4)) * day * 0.8;
 }
 
 /** The Sun's outer glow, with uneven streamers. */
@@ -330,16 +352,49 @@ fn corona(dir: vec3f, nearest: f32) -> vec3f {
   return (vec3f(1.0, 0.55, 0.18) * glow + vec3f(1.0, 0.25, 0.05) * tongues) * smoothstep(6.0, 3.0, x);
 }
 
-fn stars(dir: vec3f) -> vec3f {
-  let p = dir * 170.0;
-  let cell = floor(p);
-  if (hash(cell) > 0.06) {
-    return vec3f(0.0);
+/** The galaxy's plane stands about 60 degrees to the planets'. */
+const GALAXY: vec3f = vec3f(0.0, 0.868, 0.497);
+
+fn stars(dir: vec3f, across: vec3f, down: vec3f) -> vec3f {
+  let cloud = fbm(dir * 5.0);
+  let dust = fbm(dir * 11.0 + 3.0);
+  return milkyWay(dir, GALAXY, cloud, dust) * 0.7 + starField(dir, across, down, GALAXY) * 0.8;
+}
+
+/** Where a ray crosses the ring plane, in Saturn radii from its centre. */
+fn ringRadius(dir: vec3f) -> f32 {
+  let saturn = bodies[scene.ringed];
+  let t = dot(saturn.center, saturn.pole) / dot(dir, saturn.pole);
+  return length(dir * t - saturn.center) / saturn.radius;
+}
+
+/** Rings averaged across the width that one pixel covers, so that edges and thin gaps do not break up. */
+fn ringOver(rho: f32, width: f32) -> vec4f {
+  var sum = vec4f(0.0);
+  for (var i = 0; i < 8; i++) {
+    let sample = ringAt(rho + width * ((f32(i) + 0.5) / 8.0 - 0.5));
+    sum += vec4f(sample.rgb * sample.a, sample.a);
   }
-  let centre = cell + 0.25 + 0.5 * vec3f(hash(cell + 1.7), hash(cell + 4.3), hash(cell + 9.1));
-  let spot = smoothstep(0.24, 0.0, length(p - centre));
-  let tint = mix(vec3f(0.7, 0.8, 1.0), vec3f(1.0, 0.85, 0.65), hash(cell + 2.9));
-  return tint * spot * (0.1 + 0.9 * pow(hash(cell + 5.5), 5.0));
+  return vec4f(sum.rgb / max(sum.a, 1e-4), sum.a / 8.0);
+}
+
+/** Height of cratered ground of one size at q on the unit globe: a bowl with a raised rim. */
+fn craters(q: vec3f, scale: f32) -> f32 {
+  let p = q * scale + scale * 0.37;
+  let cell = floor(p);
+  let centre = cell + 0.5 + 0.2 * (vec3f(hash(cell + 1.7), hash(cell + 4.3), hash(cell + 9.1)) - 0.5);
+  let size = 0.08 + 0.2 * hash(cell + 2.9);
+  let d = length(p - centre) / size;
+  if (d > 1.6) {
+    return 0.0;
+  }
+  let bowl = -(1.0 - d * d) * step(d, 1.0);
+  return (bowl + 0.6 * exp(-(d - 1.0) * (d - 1.0) * 14.0)) * size / scale;
+}
+
+/** Broken, cratered ground for the moons that have no map. */
+fn ground(q: vec3f) -> f32 {
+  return craters(q, 3.0) + craters(q.yzx, 6.0) + craters(q.zxy, 13.0) + 0.008 * fbm(q * 11.0);
 }
 
 @fragment fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
@@ -368,7 +423,9 @@ fn stars(dir: vec3f) -> vec3f {
       cover = clamp((radius - off) / soft + 0.5, 0.0, 1.0);
     }
   }
-  var colour = stars(dir);
+  let across = normalize(dir + scene.right * pixel) - dir;
+  let down = normalize(dir - scene.up * pixel) - dir;
+  var colour = stars(dir, across, down);
   if (found >= 0) {
     colour = mix(colour, shadeBody(u32(found), dir, dir * nearest), cover);
   }
@@ -405,11 +462,15 @@ fn stars(dir: vec3f) -> vec3f {
   if (t > 0.0 && t < nearest) {
     let p = dir * t;
     let rho = length(p - saturn.center) / saturn.radius;
-    let ring = ringAt(rho);
+    let width = abs(ringRadius(dir + across) - rho) + abs(ringRadius(dir + down) - rho);
+    let ring = ringOver(rho, width);
     if (ring.a > 0.0) {
       let light = normalize(scene.sun - p);
       let shadow = select(1.0, 0.06, sphere(p, light, saturn.center, saturn.radius) > 0.0);
-      colour = mix(colour, ring.rgb * shadow * 1.25, ring.a);
+      // Seen from the side the Sun is not on, only the light that filters through shows.
+      let sunSide = dot(light, saturn.pole) * dot(dir, saturn.pole) < 0.0;
+      let lit = select(0.55 + 0.5 * (1.0 - ring.a), 1.25, sunSide);
+      colour = mix(colour, ring.rgb * shadow * lit, ring.a);
     }
   }
 

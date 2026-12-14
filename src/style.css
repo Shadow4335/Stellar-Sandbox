@@ -153,18 +153,6 @@ canvas.stage, :is(#sim, #solar) canvas { width: 100%; height: 100%; display: blo
 #hand-view.failed div { display: none; }
 #message, .message { position: absolute; inset: 40% 24px auto; text-align: center; color: var(--accent); }
 
-/* Two orbits drawn across the black hole view, each with its moon. */
-.hud { position: absolute; inset: 84px 0 0; overflow: hidden; pointer-events: none; }
-.hud i { position: absolute; border: 1px solid #ffffff3d; border-radius: 50%; }
-.hud i:nth-of-type(1) { top: 6%; left: -22%; width: 130%; height: 190%; }
-.hud i:nth-of-type(2) { top: 70%; left: 56%; width: 92%; height: 130%; }
-.hud i::after {
-  content: ""; position: absolute; left: 25%; top: 6.7%; width: 13px; height: 13px; margin: -6.5px;
-  border-radius: 50%; background: var(--ink);
-}
-.hud i:nth-of-type(2)::after { left: 14.6%; top: 14.6%; width: 8px; height: 8px; margin: -4px; }
-.hud i:nth-of-type(n + 3), .hud .ruler, .hud .readout { display: none; }
-
 /* The dock: an instrument console. Each bay of controls stands behind a hairline with a star on it. */
 @property --lap { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 #controls, .controls {
@@ -361,7 +349,6 @@ output {
 @media (min-width: 900px) {
   #sim.reading > canvas { margin-left: var(--drawer); width: calc(100% - var(--drawer)); }
   #sim.reading > #controls { left: var(--drawer); max-width: calc(100% - var(--drawer) - 16px); }
-  #sim.reading > .hud { left: var(--drawer); }
 }
 @media (max-width: 899px) {
   #explainer { top: auto; left: 8px; bottom: 8px; width: calc(100% - 16px); height: 68vh; }
@@ -400,7 +387,6 @@ dd { margin: 4px 0 0; color: var(--dim); }
   .quality span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   nav { grid-column: 1 / -1; width: 100%; }
   h2 { font-size: 32px; }
-  .hud { display: none; }
   #pill { top: 122px; left: 6px; max-width: calc(100vw - 140px); gap: 16px; padding: 6px 12px; font-size: 13px; }
   .kicker { font-size: 11px; }
   #hand-view { top: 130px; right: 10px; width: 120px; }

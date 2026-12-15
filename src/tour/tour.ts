@@ -9,6 +9,18 @@ import { STOPS, type Stop } from "./stops";
 
 const PADDING = 8;
 
+/** An element's box. A group that takes no box of its own, as on a phone, is the box round its children. */
+function boxOf(element: Element | null): DOMRect | null {
+  if (!element) return null;
+  const box = element.getBoundingClientRect();
+  if (box.width > 0 && box.height > 0) return box;
+  if (getComputedStyle(element).display !== "contents") return null;
+  const parts = [...element.children].map(boxOf).filter((b): b is DOMRect => b !== null);
+  if (!parts.length) return null;
+  const left = Math.min(...parts.map((b) => b.left)), top = Math.min(...parts.map((b) => b.top));
+  return new DOMRect(left, top, Math.max(...parts.map((b) => b.right)) - left, Math.max(...parts.map((b) => b.bottom)) - top);
+}
+
 /** The part of the screen a stop is about, or null if none of it is there to see. */
 function spot(stop: Stop): Rect | null {
   for (const selector of stop.at ?? []) {
@@ -16,8 +28,8 @@ function spot(stop: Stop): Rect | null {
       const side = Math.min(innerWidth, innerHeight) * 0.44;
       return { x: (innerWidth - side) / 2, y: (innerHeight - side) / 2, width: side, height: side };
     }
-    const box = document.querySelector(selector)?.getBoundingClientRect();
-    if (box && box.width > 0 && box.height > 0) {
+    const box = boxOf(document.querySelector(selector));
+    if (box) {
       return { x: box.x - PADDING, y: box.y - PADDING, width: box.width + 2 * PADDING, height: box.height + 2 * PADDING };
     }
   }
@@ -33,7 +45,7 @@ export function mountTour(replay: HTMLButtonElement) {
     close?.();
     const stops = STOPS[tour];
     const behind = [...document.querySelectorAll<HTMLElement>("header, main")];
-    const form = document.querySelector<HTMLFormElement>(tour === "sim" ? "#controls" : "#solar form")!;
+    const form = document.querySelector<HTMLFormElement>(tour === "sim" ? "#controls" : `#${tour} form`)!;
     // A folded console has nothing to show.
     if (form.classList.contains("folded")) form.querySelector<HTMLButtonElement>(".fold")!.click();
 

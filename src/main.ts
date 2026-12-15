@@ -5,13 +5,15 @@ import { fetchMaps } from "./solar/maps";
 import { mountTour } from "./tour/tour";
 import { dress } from "./ui/dress";
 import { mountPill } from "./ui/pill";
+import { pulsarGuide } from "./ui/pulsar-guide";
 import { mountSim, type Sim } from "./ui/sim";
+import { mountPulsar } from "./ui/pulsar";
 import { mountSolar } from "./ui/solar";
 
-type View = "sim" | "solar";
+type View = "sim" | "solar" | "pulsar";
 
 const tabs = [...document.querySelectorAll<HTMLButtonElement>("[role=tab]")];
-// One graphics device, shared by both rendered views.
+// One graphics device, shared by the rendered views.
 const gpu = init().catch((error) => {
   console.error(error);
   return null;
@@ -19,7 +21,7 @@ const gpu = init().catch((error) => {
 // A view is set up the first time it is wanted, so that a link to one does not build the other.
 const views: Partial<Record<View, Sim>> = {};
 const view = (name: View, device: Awaited<typeof gpu>) =>
-  (views[name] ??= (name === "sim" ? mountSim : mountSolar)(document.querySelector(`#${name}`)!, device));
+  (views[name] ??= { sim: mountSim, solar: mountSolar, pulsar: mountPulsar }[name](document.querySelector(`#${name}`)!, device));
 // The planet maps are the heaviest download here, so they start as soon as they look likely to be wanted.
 const preloadMaps = () => {
   const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
@@ -30,7 +32,8 @@ for (const type of ["pointerenter", "pointerdown", "focus"]) {
 }
 // The explainer needs no graphics device, so it is ready even where the simulation is not.
 const pill = mountPill(document.querySelector("#sim")!);
-// After the pill, so the explainer's sliders exist.
+mountPill(document.querySelector("#pulsar")!, pulsarGuide);
+// After the pills, so the explainers' sliders exist.
 dress();
 mountMusic(document.querySelector("#music")!);
 const tour = mountTour(document.querySelector("#tour-button")!);
@@ -63,6 +66,6 @@ if (location.hash === "") {
 } else {
   intro.remove();
   if (location.hash === "#solar") preloadMaps();
-  show(location.hash === "#solar" ? "solar" : "sim");
+  show(location.hash === "#solar" ? "solar" : location.hash === "#pulsar" ? "pulsar" : "sim");
 }
 if (wantsExplainer) pill.open();

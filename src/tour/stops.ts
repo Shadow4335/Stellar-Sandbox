@@ -114,4 +114,55 @@ export const STOPS: Record<Tour, Stop[]> = {
       text: "Gargantua waits on the other tab. The ? button replays this flight whenever you like.",
     },
   ],
+  pulsar: [
+    {
+      title: "Welcome to a lighthouse",
+      text: "A pulsar is the dead core of a star, spinning with a beam of light on each pole. Here is a short flight round it.",
+    },
+    {
+      at: ["view"],
+      title: "Twelve kilometres wide",
+      text: "It holds more than the Sun. Drag to fly round it. Its gravity bends light so far that you can see round the back.",
+    },
+    {
+      at: ["#pulsar .presets"],
+      title: "Four real pulsars",
+      text: "From the Crab, born in a supernova in 1054, to a millisecond pulsar turning 174 times a second.",
+    },
+    {
+      at: ["#pulsar .dials"],
+      title: "Build your own",
+      text: "Spin is how fast it turns. Tilt leans its magnet away from the spin axis. View decides whether a beam ever sweeps past Earth.",
+    },
+    {
+      at: ["#pulsar .controls > .field"],
+      title: "Slow motion",
+      text: "Real pulsars turn up to hundreds of times a second, so the picture is slowed. The caption says by how much.",
+    },
+    {
+      at: ["#pulsar-earth"],
+      title: "Look from Earth",
+      text: "Each time a beam sweeps over us we see one pulse. The chart in the readout draws exactly that.",
+    },
+    {
+      at: ["#pulsar-listen"],
+      title: "Hear it",
+      text: "Pulses played at their true rate. The Crab buzzes, the first pulsar ticks, and a pulsar missing Earth is silent.",
+    },
+    {
+      at: ["#pulsar-pill"],
+      title: "Your field guide",
+      text: "Questions drift past here: why it blinks, how you can see its far side, why it slows down. Press one for the answer, with figures to play with.",
+    },
+    {
+      at: ["#pulsar-readout", "#pulsar .pair:last-of-type"],
+      title: "The numbers",
+      text: "Field, age, power and light cylinder, worked out from the spin and how fast it is slowing.",
+    },
+    {
+      at: ["#tab-sim"],
+      title: "Three worlds",
+      text: "Gargantua and the Solar System are a click away. The ? button replays this flight.",
+    },
+  ],
 };

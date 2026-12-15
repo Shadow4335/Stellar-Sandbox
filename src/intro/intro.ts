@@ -1,4 +1,4 @@
-/** The opening: from a single point to a black hole and a star, ending at two doors. About 22 seconds. */
+/** The opening: from a single point to a black hole and a star, ending at three doors. About 22 seconds. */
 import { ACTS, dot, seeds, TINTS, type Dot } from "./scenes";
 import { soundtrack } from "./sound";
 
@@ -13,7 +13,7 @@ const LINES: [number, string][] = [
 ];
 const COUNT = 2600;
 
-export function mountIntro(root: HTMLElement, enter: (view: "sim" | "solar") => void) {
+export function mountIntro(root: HTMLElement, enter: (view: "sim" | "solar" | "pulsar") => void) {
   const behind = [...document.querySelectorAll<HTMLElement>("header, main")];
   const canvas = root.querySelector("canvas")!;
   const context = canvas.getContext("2d")!;
@@ -162,7 +162,7 @@ export function mountIntro(root: HTMLElement, enter: (view: "sim" | "solar") => 
     if (playing || arrived) spell();
   };
 
-  const leave = (view: "sim" | "solar") => {
+  const leave = (view: "sim" | "solar" | "pulsar") => {
     if (leaving) return;
     leaving = true;
     removeEventListener("keydown", onKey);
@@ -190,8 +190,8 @@ export function mountIntro(root: HTMLElement, enter: (view: "sim" | "solar") => 
   root.querySelector(".quiet")!.addEventListener("click", () => begin(false));
   root.querySelector(".skip")!.addEventListener("click", skip);
   root.querySelectorAll<HTMLButtonElement>("[data-enter]").forEach((door) => {
-    door.addEventListener("click", () => leave(door.dataset.enter as "sim" | "solar"));
-    door.addEventListener("pointerenter", () => sounds?.hover(door.dataset.enter === "sim" ? 196 : 523));
+    door.addEventListener("click", () => leave(door.dataset.enter as "sim" | "solar" | "pulsar"));
+    door.addEventListener("pointerenter", () => sounds?.hover({ sim: 196, solar: 523, pulsar: 659 }[door.dataset.enter as "sim" | "solar" | "pulsar"]));
   });
   addEventListener("keydown", onKey);
   addEventListener("resize", onResize);

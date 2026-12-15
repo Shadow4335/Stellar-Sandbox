@@ -55,6 +55,26 @@ CC BY 4.0, fetched from Wikimedia Commons. The moons other than our own are proc
 - **Rogue star** sends a brown dwarf through. The belts then move under the gravity of the Sun and
   the dwarf; the planets stay on their orbits. **Reset view** restores the belts.
 
+## Pulsar tab
+
+A neutron star of 1.4 Suns and 12 km, spinning with a tilted dipole magnetic field and a radio beam from each
+pole. Four real pulsars (the Crab, Vela, PSR B1919+21 and the millisecond pulsar J0437-4715) or your own, from
+the **Spin**, **Tilt** and **View** sliders. The surface is placed by the light-bending of a compact star
+(Beloborodov's fit to Schwarzschild), so you see 76% of it at once. Field lines are the dipole's own shells
+and meridians. The beams are hollow cones that curl into spirals, because the light left at different times.
+**From Earth** looks along the line of sight, the readout charts the pulse an astronomer would record, and
+**Listen** plays it at its true rate. Field, age and power come from the period and how fast it is slowing.
+
+Fast stars show a Doppler boost on the side turning towards you, the Crab and Vela sit in painted remnants of
+their supernovae, and a dashed ring marks the light cylinder. The **field guide** pill (as on the Simulation
+tab) opens eight short sections with figures to play with: a labelled anatomy, a tilt and view figure that
+draws the light curve and can set the simulation's own angles, gravity's light bending, a period against
+slowing diagram with lines of equal field and age, and buttons that drive the star behind it.
+
+The picture is slowed so nothing flashes more than a few times a second, and the caption says by how much.
+The plasma is not simulated: streams along open field lines are drawn, hot spots are no smaller than 4°,
+beam colour is artistic, the radio is drawn as light scattered by dust, and the remnants are painted, not mapped.
+
 
 ## How it works
 

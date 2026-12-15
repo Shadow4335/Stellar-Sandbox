@@ -1,24 +1,63 @@
-/** The floating pill on the black hole view, and the explainer panel that opens out of it. */
+/** The floating pill on a view, and the explainer panel that opens out of it. */
 import { mountExplainer } from "../explainer";
 
-/** Each question opens the panel at the section that answers it. */
-const QUESTIONS = [
-  ["halo", "Why does it have a halo?"],
-  ["spaghetti", "Would you be spaghettified?"],
-  ["light", "Can light orbit it?"],
-  ["clocks", "Why do clocks slow down?"],
-  ["film", "What did the film change?"],
-  ["parts", "What are you looking at?"],
-  ["white", "What is a white hole?"],
-] as const;
+/** What a view's field guide is made of. Each question opens the panel at the section that answers it. */
+export interface Guide {
+  pill: string;
+  panel: string;
+  questions: readonly (readonly [topic: string, text: string])[];
+  /** Fills the panel's page. */
+  mount(page: HTMLElement): void;
+  /** Connects the panel's buttons to the view. `shut` closes the panel. */
+  wire?(panel: HTMLElement, root: HTMLElement, shut: () => void): void;
+}
+
+/** A button in the panel that drives the view, then clears the way on a small screen, where the panel covers it. */
+export function act(panel: HTMLElement, selector: string, run: (button: HTMLElement) => void, shut: () => void) {
+  for (const button of panel.querySelectorAll<HTMLElement>(selector)) {
+    button.addEventListener("click", () => {
+      run(button);
+      if (window.matchMedia("(max-width: 899px)").matches) shut();
+    });
+  }
+}
+
+const BLACK_HOLE: Guide = {
+  pill: "#pill",
+  panel: "#explainer",
+  questions: [
+    ["halo", "Why does it have a halo?"],
+    ["spaghetti", "Would you be spaghettified?"],
+    ["light", "Can light orbit it?"],
+    ["clocks", "Why do clocks slow down?"],
+    ["film", "What did the film change?"],
+    ["parts", "What are you looking at?"],
+    ["white", "What is a white hole?"],
+  ],
+  mount: mountExplainer,
+  wire(panel, root, shut) {
+    const choose = (button: string, choice: string) =>
+      act(panel, button, () => {
+        const radio = root.querySelector<HTMLInputElement>(choice)!;
+        radio.checked = true;
+        radio.dispatchEvent(new Event("input", { bubbles: true }));
+      }, shut);
+    choose("[data-physics]", "[name=look][value=physics]");
+    choose("[data-white]", "[name=hole][value=white]");
+  },
+};
+
 const EVERY = 6000;
 
-export function mountPill(root: HTMLElement) {
-  const pill = root.querySelector<HTMLButtonElement>("#pill")!;
-  const panel = root.querySelector<HTMLElement>("#explainer")!;
+export function mountPill(root: HTMLElement, guide: Guide = BLACK_HOLE) {
+  const QUESTIONS = guide.questions;
+  const pill = root.querySelector<HTMLButtonElement>(guide.pill)!;
+  const panel = root.querySelector<HTMLElement>(guide.panel)!;
   const close = panel.querySelector<HTMLButtonElement>("[data-close]")!;
   const question = pill.querySelector("[data-question]")!;
-  mountExplainer(panel.querySelector("[data-page]")!);
+  guide.mount(panel.querySelector("[data-page]")!);
+  const total = pill.querySelector("[data-total]");
+  if (total) total.textContent = String(QUESTIONS.length).padStart(2, "0");
 
   let index = 0;
   const ask = () => {
@@ -62,16 +101,7 @@ export function mountPill(root: HTMLElement) {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !panel.hidden && !root.hidden) shut();
   });
-  const show = (button: string, choice: string) =>
-    panel.querySelector(button)!.addEventListener("click", () => {
-      const radio = root.querySelector<HTMLInputElement>(choice)!;
-      radio.checked = true;
-      radio.dispatchEvent(new Event("input", { bubbles: true }));
-      // On a small screen the panel covers the view, so get out of the way.
-      if (window.matchMedia("(max-width: 899px)").matches) shut();
-    });
-  show("[data-physics]", "[name=look][value=physics]");
-  show("[data-white]", "[name=hole][value=white]");
+  guide.wire?.(panel, root, shut);
 
   return { open };
 }

@@ -76,7 +76,7 @@
 .begin:hover span, .begin:focus-visible span { scale: 1.07; }
 @keyframes beckon { from { opacity: 0.9; scale: 0.9; } to { opacity: 0; scale: 1.45; } }
 
-/* Arrival: the name, then the two doors. */
+/* Arrival: the name, then the three doors. */
 .intro-arrival {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 30px; padding: 24px; text-align: center; visibility: hidden;
@@ -103,6 +103,7 @@
   transition: translate 0.4s var(--ease);
 }
 #intro .door[data-enter="solar"] { --glow: var(--ice); }
+#intro .door[data-enter="pulsar"] { --glow: var(--volt); }
 #intro .door:hover, #intro .door:focus-visible { translate: 0 -6px; box-shadow: none; color: var(--glow); }
 .portal { position: relative; display: block; width: 140px; height: 140px; border-radius: 50%; transition: scale 0.5s var(--ease); }
 .door:hover .portal, .door:focus-visible .portal { scale: 1.08; }
@@ -133,6 +134,19 @@
 }
 .sol s::after { top: -7px; width: 14px; height: 14px; margin-left: -7px; }
 .door:hover .sol s, .door:hover .sol b { animation-duration: 2.4s; }
+
+/* A pulsar: a small hard star between two beams that sweep round it. */
+.pul i {
+  inset: 56px; background: radial-gradient(circle at 40% 38%, #fff, #cfd8ff 40%, var(--volt) 75%);
+  box-shadow: 0 0 22px 4px #a9b8ff99;
+}
+.pul b {
+  inset: 4px; border-radius: 50%; animation: orbit 3.2s linear infinite;
+  background: conic-gradient(from 86deg, #0000 0 2deg, #d9e0ffdd 6deg, #0000 10deg 176deg, #d9e0ffdd 186deg, #0000 190deg);
+  mask: radial-gradient(circle, #0000 18%, #000 30%, #0000 72%);
+}
+.pul s { border-style: dashed; border-color: #ffffff3d; animation: orbit 30s linear infinite; }
+.door:hover .pul b { animation-duration: 1.2s; }
 
 #intro .skip { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; border-color: var(--line); color: var(--ink-2); font-size: 13px; }
 

@@ -162,7 +162,7 @@ export const STOPS: Record<Tour, Stop[]> = {
     {
       at: ["#tab-sim"],
       title: "Other worlds",
-      text: "Gargantua, the Solar System and a quasar are a click away. The ? button replays this flight.",
+      text: "Gargantua, the Solar System, a quasar and a magnetar are a click away. The ? button replays this flight.",
     },
   ],
   quasar: [
@@ -212,8 +212,54 @@ export const STOPS: Record<Tour, Stop[]> = {
     },
     {
       at: ["#tab-sim"],
-      title: "Four worlds",
-      text: "Gargantua, the Solar System and a pulsar are a click away. The ? button replays this flight.",
+      title: "Five worlds",
+      text: "Gargantua, the Solar System, a pulsar and a magnetar are a click away. The ? button replays this flight.",
+    },
+  ],
+  magnetar: [
+    {
+      title: "Welcome to a magnetar",
+      text: "A dead star the size of a city, with the strongest magnetic field known. Here is a short flight round it.",
+    },
+    {
+      at: ["view"],
+      title: "A twisted field",
+      text: "The lines are its magnetic field, wound up, with current running along them. Drag to fly round. Scroll or pinch to come close.",
+    },
+    {
+      at: ["#magnetar .presets"],
+      title: "Four real magnetars",
+      text: "Including SGR 1806−20, which in 2004 let out a flare that was felt at Earth.",
+    },
+    {
+      at: ["#magnetar .dials"],
+      title: "Wind it up",
+      text: "Twist bends the field and lights it. Spin, field, tilt and view build a magnetar of your own.",
+    },
+    {
+      at: ["#magnetar-quake"],
+      title: "Set off a starquake",
+      text: "The crust cracks, the field snaps to a smaller twist, and a giant flare follows.",
+    },
+    {
+      at: ["#magnetar-earth"],
+      title: "Look from Earth",
+      text: "Turn to see the star from the line of sight the readout measures.",
+    },
+    {
+      at: ["#magnetar-pill"],
+      title: "Your field guide",
+      text: "How strong the field is, what powers it and whether a flare could hurt us, with figures to play with.",
+    },
+    {
+      at: ["#magnetar-readout", "#magnetar .pair:last-of-type"],
+      title: "The numbers",
+      text: "Field, age and power, with the light an X-ray telescope would record, in quiet times and in a flare.",
+    },
+    {
+      at: ["#tab-sim"],
+      title: "Five worlds",
+      text: "Gargantua, the Solar System, a pulsar and a quasar are a click away. The ? button replays this flight.",
     },
   ],
 };

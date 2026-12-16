@@ -1,5 +1,5 @@
 import { space } from "../audio/music";
-import { ACTS, SPIN } from "./scenes";
+import { ACTS, FLARE_AT, SPIN } from "./scenes";
 
 /** The intro's sound effects, synthesised and laid out along the same clock as the pictures. */
 export function soundtrack(ctx: BaseAudioContext) {
@@ -98,6 +98,13 @@ export function soundtrack(ctx: BaseAudioContext) {
   boom(story, t0 + ACTS.quasar, 0.45);
   rush(story, t0 + ACTS.quasar + 0.2, 500, 7000, 0.14, 1.8, 3.6);
   for (const hz of [55, 110, 165, 220, 330]) tone(story, t0 + ACTS.quasar, hz, 0.06, 2, 4.4, "triangle");
+  // The magnetar: the field winding up and creaking, then the crack, and a tail that pulses as it dies.
+  const crack = ACTS.magnetar + FLARE_AT;
+  tone(story, t0 + ACTS.magnetar, 60, 0.07, FLARE_AT * 0.9, FLARE_AT, "sawtooth", 240);
+  [0.7, 1.3, 1.75, 2.05, 2.25].forEach((at) => rush(story, t0 + ACTS.magnetar + at, 900, 240, 0.12, 0.005, 0.1));
+  boom(story, t0 + crack, 0.6);
+  rush(story, t0 + crack, 8000, 600, 0.2, 0.02, 1.2);
+  for (let i = 1; i <= 4; i++) tone(story, t0 + crack + i * 0.45, 330, 0.11 / i, 0.05, 0.35, "triangle", 220);
   // The name: a shower of sparks.
   for (let i = 0; i < 22; i++) bell(story, t0 + ACTS.title + i * 0.09, 1047 * 2 ** ([0, 4, 7, 11, 14][i % 5] / 12), 0.035);
   for (const hz of [98, 147, 196, 247]) tone(story, t0 + ACTS.title, hz, 0.08, 2, 4.6, "triangle");

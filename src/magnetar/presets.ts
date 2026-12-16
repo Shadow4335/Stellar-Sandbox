@@ -27,7 +27,6 @@ export interface Preset extends Magnetar {
   name: string;
   designation: string;
   note: string;
-  xray: number;
   /** How much of a supernova remnant to draw in the sky, 0 to 1. */
   remnant: number;
 }
@@ -50,7 +49,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: "j1818", name: "Swift J1818", designation: "Swift J1818.0−1607", period: 1.36, periodDot: 9e-11,
-    tilt: 55 * DEG, view: 58 * DEG, twist: 0.8, xray: 1e35, remnant: 0,
+    tilt: 55 * DEG, view: 58 * DEG, twist: 0.8, remnant: 0,
     note: "Found in 2020. At perhaps 250 years old it is one of the youngest, and it also sends radio pulses like a pulsar.",
   },
 ];

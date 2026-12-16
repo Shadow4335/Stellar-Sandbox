@@ -39,6 +39,8 @@ export function readout(m: Magnetar, p: number) {
       ["X-rays", `${scientific(m.xray)} erg/s, ${suns(m.xray)}`],
       ["Powered by", m.xray > spin ? "the field: the spin cannot pay for this" : "the spin could cover it, for now"],
     );
+  } else if ("id" in m) {
+    rows.push(["X-rays", "no steady figure listed: it was found during an outburst"]);
   }
   rows.push(
     ["1 keV resonance", `${resonantRadius(field, 1, p).toFixed(1)} star radii out`],

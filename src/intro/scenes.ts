@@ -2,16 +2,20 @@
  * Where every particle of the intro is at any moment. Pure functions of time, so the sequence can be
  * paused or jumped. Units: the centre is 0,0 and the frame is about 1 across each way; y points down.
  */
-export const ACTS = { bang: 2.6, galaxy: 5.2, system: 9.4, collapse: 13.4, hole: 14.4, pulsar: 18, quasar: 22, title: 26.4, arrive: 30.4 };
+export const ACTS = { bang: 2.6, galaxy: 5.2, system: 9.4, collapse: 13.4, hole: 14.4, pulsar: 18, quasar: 22, magnetar: 26.4, title: 31, arrive: 35 };
 export const HOLE = 0.3; // radius of the black hole's shadow
 /** How fast the pulsar turns, in radians a second. */
 export const SPIN = 2.6;
 /** How far the quasar's jets lean from upright. */
 export const LEAN = 0.42;
+/** How the galaxy is seen: its disk tipped and leaning, the bar's half length and the pitch of the arms. */
+export const MILKY_WAY = { tilt: 0.62, lean: -0.22, bar: 0.3, pitch: (12.5 * Math.PI) / 180 };
+/** How far into its act the magnetar flares, in seconds. */
+export const FLARE_AT = 2.4;
 
 export interface Dot { x: number; y: number; size: number; alpha: number; tint: number }
 /** Colours the tints stand for. */
-export const TINTS = ["#f5f3ef", "#ffb072", "#e8442c", "#8fd0cb", "#ff8a4c", "#d93a2b", "#a9b8ff", "#c9a6ff"];
+export const TINTS = ["#f5f3ef", "#ffb072", "#e8442c", "#8fd0cb", "#ff8a4c", "#d93a2b", "#a9b8ff", "#c9a6ff", "#ff7eb6"];
 
 const TAU = Math.PI * 2;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -46,14 +50,49 @@ const burst: Shape = (_i, a, b, c, t, out) => {
   set(out, r * Math.cos(angle), r * Math.sin(angle) * (0.7 + c * 0.3), 1 + c * 2.2, 0.45 + 0.55 * c, [0, 1, 3, 1][Math.floor(c * 4)]);
 };
 
-/** Three spiral arms, the inside turning faster than the outside. */
+/**
+ * The Milky Way, lengths as shares of a 15 kpc disk: a bar, two major arms from its ends, two minor arms
+ * between them, and the short Orion Spur the Sun sits in. The arms trail the rotation.
+ */
 const galaxy: Shape = (i, a, b, c, t, out) => {
-  const r = 0.03 + Math.pow(b, 1.3) * 1.05;
-  const angle = ((i % 3) * TAU) / 3 + r * 4.2 + ((a - 0.5) * 0.62) / (r + 0.22) + ((t - ACTS.galaxy) * 0.28) / (r + 0.3);
-  const x = r * Math.cos(angle), y = r * Math.sin(angle) * 0.46;
-  const lean = -0.22;
-  set(out, x * Math.cos(lean) - y * Math.sin(lean), x * Math.sin(lean) + y * Math.cos(lean),
-    0.8 + c * c * 2.4, 0.35 + 0.65 * c, r < 0.2 ? 0 : r < 0.55 ? 1 : c < 0.8 ? 3 : 2);
+  const { tilt, lean, bar, pitch } = MILKY_WAY;
+  const age = t - ACTS.galaxy;
+  // The bar and arms turn together. Halfway through the act the bar stands 27° off the line to the Sun.
+  const turn = (age - 2.4) * 0.22;
+  const barAngle = (117 * Math.PI) / 180 + turn;
+  // From -1 to 1, mostly near 0.
+  const off = (a - 0.5) * Math.abs(a - 0.5) * 4;
+  const place = (x: number, y: number, size: number, alpha: number, tint: number) => {
+    const flat = y * tilt;
+    set(out, x * Math.cos(lean) - flat * Math.sin(lean), x * Math.sin(lean) + flat * Math.cos(lean), size, alpha, tint);
+  };
+  const polar = (r: number, angle: number, size: number, alpha: number, tint: number) =>
+    place(r * Math.cos(angle), r * Math.sin(angle), size, alpha, tint);
+  const part = i % 20;
+  if (part < 5) {
+    const r = b, along = r * Math.cos(a * TAU) * bar, across = r * Math.sin(a * TAU) * bar * 0.42;
+    place(along * Math.cos(barAngle) - across * Math.sin(barAngle), along * Math.sin(barAngle) + across * Math.cos(barAngle),
+      1.3 + c * c * 2.4, 0.6 + 0.4 * c, r < 0.45 ? 0 : 1);
+    return;
+  }
+  if (part >= 18) {
+    if (part === 18 && c < 0.45) {
+      const angle = Math.PI / 2 + turn + (b - 0.5) * 1.3;
+      polar(0.55 * Math.exp(-(b - 0.5) * 1.3 * Math.tan(pitch)) + off * 0.025, angle, 1.4 + c * 2, 0.85, c < 0.2 ? 0 : 6);
+      return;
+    }
+    // Loose disk stars, which go round sooner the nearer in they are.
+    const r = Math.sqrt(b) * 1.05;
+    polar(r, a * TAU + (age * 0.16) / (r + 0.15), 0.7 + c, 0.15 + 0.25 * c, c < 0.6 ? 0 : 1);
+    return;
+  }
+  const major = part < 14;
+  const start = barAngle + (major ? (part < 10 ? 0 : Math.PI) : part < 16 ? Math.PI / 2 : -Math.PI / 2);
+  const r = bar + Math.pow(b, 1.15) * 0.75;
+  const angle = start - Math.log(r / bar) / Math.tan(pitch);
+  // Young blue stars, with pink clouds where new ones are forming.
+  polar(r + off * 0.05, angle, (major ? 1 : 0.8) + c * c * 2.4, (major ? 0.45 : 0.3) + 0.55 * c,
+    c > 0.93 ? 8 : r < 0.42 ? 1 : c < 0.45 ? 6 : 0);
 };
 
 /** A star, and four worlds gathering on their orbits. */
@@ -173,6 +212,40 @@ const quasar: Shape = (i, a, b, c, t, out) => {
     heat < 0.12 ? 0 : heat < 0.34 ? 7 : heat < 0.62 ? 1 : 2);
 };
 
+/** A magnetar: loops of field wound tighter and tighter round a small star, until it cracks and lets go. */
+const magnetar: Shape = (i, a, b, c, t, out) => {
+  const age = t - ACTS.magnetar;
+  const turn = age * 0.25;
+  const part = i % 8;
+  if (part < 3) {
+    const rest = Math.sqrt(b) * 0.08, angle = a * TAU + turn * 3;
+    if (part === 0) {
+      set(out, rest * Math.cos(angle), rest * Math.sin(angle), 1.4 + c * 1.6, 0.85, c < 0.55 ? 0 : 8);
+      return;
+    }
+    // Held in the crust until it breaks, then thrown out as a shell.
+    const flown = ease(clamp((age - FLARE_AT) / 1.4));
+    const r = rest + flown * (0.6 + c * 0.7 - rest);
+    set(out, r * Math.cos(angle - turn * 3 * flown), r * Math.sin(angle - turn * 3 * flown),
+      1.4 + c * 2, 0.85 - 0.5 * flown, c < 0.4 ? 0 : c < 0.75 ? 1 : 8);
+    return;
+  }
+  // Fifteen loops: three sizes at five places round the magnetic axis.
+  const loop = Math.floor(c * 15), meridian = Math.floor(loop / 3);
+  const shell = [0.6, 0.88, 1.16][loop % 3];
+  const theta = 0.22 + a * (Math.PI - 0.44);
+  const r = shell * Math.sin(theta) ** 2;
+  // The twist winds up, then mostly springs back.
+  const twist = 0.2 + 1.3 * ease(clamp(age / FLARE_AT)) - 1 * ease(clamp((age - FLARE_AT) / 0.5));
+  const phi = (meridian * TAU) / 5 + twist * Math.cos(theta) + turn;
+  const x = r * Math.sin(theta) * Math.cos(phi), y = r * Math.sin(theta) * Math.sin(phi), along = r * Math.cos(theta);
+  // Seen from a little above the equator, with the magnetic axis leaning.
+  const up = along * 0.9 + y * 0.43, lean = -0.5;
+  const bead = Math.pow(0.5 + 0.5 * Math.cos(theta * 6 - age * 5 + meridian), 3);
+  set(out, x * Math.cos(lean) + up * Math.sin(lean), x * Math.sin(lean) - up * Math.cos(lean),
+    2 + bead * 1.6, 0.65 + 0.35 * bead, bead > 0.55 ? 1 : 8);
+};
+
 const letters: Shape = (i, a, b, c, t, out, title) => {
   const [x, y] = title[i % title.length];
   set(out, x + (a - 0.5) * 0.012 + Math.sin(t * 3 + b * TAU) * 0.003, y + (b - 0.5) * 0.012, 1.1 + c, 0.5 + 0.5 * c, c < 0.6 ? 0 : 1);
@@ -194,6 +267,7 @@ const STORY: [number, number, Shape][] = [
   [ACTS.hole, 1.1, hole],
   [ACTS.pulsar, 1.4, pulsar],
   [ACTS.quasar, 1.6, quasar],
+  [ACTS.magnetar, 1.5, magnetar],
   [ACTS.title, 1.9, letters],
   [ACTS.arrive, 2.2, sky],
 ];

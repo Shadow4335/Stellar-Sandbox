@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTS, dot, HOLE, LEAN, seeds, type Dot } from "../src/intro/scenes";
+import { ACTS, dot, FLARE_AT, HOLE, LEAN, MILKY_WAY, seeds, type Dot } from "../src/intro/scenes";
 
 const COUNT = 1200;
 const seed = seeds(COUNT);
@@ -18,17 +18,41 @@ describe("intro scenes", () => {
     expect(mean(frame(ACTS.bang + 1.6))).toBeGreaterThan(mean(frame(ACTS.bang + 0.4)));
   });
 
+  it("draws the Milky Way: a central bar and four spiral arms", () => {
+    const { tilt, lean, bar, pitch } = MILKY_WAY;
+    // Turned back to face on.
+    const face = frame(ACTS.system - 0.2).map((d) => {
+      const x = d.x * Math.cos(lean) + d.y * Math.sin(lean), y = (d.y * Math.cos(lean) - d.x * Math.sin(lean)) / tilt;
+      return { r: Math.hypot(x, y), angle: Math.atan2(y, x), x, y };
+    });
+    // The middle is longer one way than the other.
+    const middle = face.filter((d) => d.r < bar);
+    const sum = (of: (d: (typeof middle)[number]) => number) => middle.reduce((s, d) => s + of(d), 0) / middle.length;
+    const xx = sum((d) => d.x * d.x), yy = sum((d) => d.y * d.y), xy = sum((d) => d.x * d.y);
+    const spread = Math.hypot(xx - yy, 2 * xy);
+    expect((xx + yy + spread) / (xx + yy - spread)).toBeGreaterThan(2.5);
+    // Unwound along the arms' pitch, the stars outside the bar bunch in fours, not threes.
+    const outer = face.filter((d) => d.r > bar * 1.15 && d.r < 1.1);
+    const bunching = (m: number) => {
+      const phases = outer.map((d) => m * (d.angle + Math.log(d.r / bar) / Math.tan(pitch)));
+      return Math.hypot(phases.reduce((s, p) => s + Math.cos(p), 0), phases.reduce((s, p) => s + Math.sin(p), 0)) / outer.length;
+    };
+    expect(bunching(4)).toBeGreaterThan(0.35);
+    expect(bunching(3)).toBeLessThan(0.15);
+  });
+
   it("shows a black hole: a dark shadow with light bent over it", () => {
     const dots = frame(ACTS.pulsar - 0.2);
     expect(dots.filter((d) => Math.abs(d.y) > 0.12 && radius(d) < HOLE * 0.95)).toHaveLength(0);
     expect(dots.filter((d) => d.y < -HOLE && Math.abs(d.x) < HOLE).length).toBeGreaterThan(COUNT * 0.05);
   });
 
-  it("tells of all four destinations in the doors' order", () => {
+  it("tells of all five destinations in the doors' order", () => {
     expect(ACTS.system).toBeLessThan(ACTS.hole);
     expect(ACTS.hole).toBeLessThan(ACTS.pulsar);
     expect(ACTS.pulsar).toBeLessThan(ACTS.quasar);
-    expect(ACTS.quasar).toBeLessThan(ACTS.title);
+    expect(ACTS.quasar).toBeLessThan(ACTS.magnetar);
+    expect(ACTS.magnetar).toBeLessThan(ACTS.title);
   });
 
   it("then a pulsar: a small star with two beams sweeping round it", () => {
@@ -44,7 +68,7 @@ describe("intro scenes", () => {
   });
 
   it("then a quasar: a bright disk with a jet each way, square to it", () => {
-    const dots = frame(ACTS.title - 0.2);
+    const dots = frame(ACTS.magnetar - 0.2);
     // Along the jets' axis, and across it.
     const along = (d: Dot) => d.x * Math.sin(LEAN) - d.y * Math.cos(LEAN);
     const across = (d: Dot) => d.x * Math.cos(LEAN) + d.y * Math.sin(LEAN);
@@ -53,6 +77,15 @@ describe("intro scenes", () => {
     expect(jets.filter((d) => along(d) < 0).length).toBeGreaterThan(COUNT * 0.04);
     expect(Math.max(...jets.map((d) => Math.abs(across(d))))).toBeLessThan(0.3);
     expect(dots.filter((d) => Math.abs(across(d)) > 0.35 && Math.abs(along(d)) < 0.25).length).toBeGreaterThan(COUNT * 0.05);
+  });
+
+  it("then a magnetar: a star wrapped in loops, which throws off a shell", () => {
+    const before = frame(ACTS.magnetar + FLARE_AT - 0.1);
+    expect(before.filter((d) => radius(d) < 0.1).length).toBeGreaterThan(COUNT * 0.12);
+    expect(before.filter((d) => radius(d) > 0.4).length).toBeGreaterThan(COUNT * 0.2);
+    const after = frame(ACTS.magnetar + FLARE_AT + 1.2);
+    const flung = after.filter((d, i) => radius(before[i]) < 0.12 && radius(d) > 0.6);
+    expect(flung.length).toBeGreaterThan(COUNT * 0.1);
   });
 
   it("then gathers every particle into the title", () => {

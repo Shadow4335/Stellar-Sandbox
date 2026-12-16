@@ -5,6 +5,7 @@ import { fetchMaps } from "./solar/maps";
 import { mountTour } from "./tour/tour";
 import { dress } from "./ui/dress";
 import { mountPill } from "./ui/pill";
+import { magnetarGuide } from "./ui/magnetar-guide";
 import { pulsarGuide } from "./ui/pulsar-guide";
 import { quasarGuide } from "./ui/quasar-guide";
 import { mountMagnetar } from "./ui/magnetar";
@@ -37,6 +38,7 @@ for (const type of ["pointerenter", "pointerdown", "focus"]) {
 const pill = mountPill(document.querySelector("#sim")!);
 mountPill(document.querySelector("#pulsar")!, pulsarGuide);
 mountPill(document.querySelector("#quasar")!, quasarGuide);
+mountPill(document.querySelector("#magnetar")!, magnetarGuide);
 // After the pills, so the explainers' sliders exist.
 dress();
 mountMusic(document.querySelector("#music")!);
@@ -53,8 +55,7 @@ function show(name: View) {
     // Stop the other first, so the camera is released before this view can ask for it.
     for (const [key, other] of Object.entries(views)) if (key !== name) other.setActive(false);
     view(name, device).setActive(true);
-    // The magnetar has no tour yet.
-    if (name !== "magnetar") tour.offer(name);
+    tour.offer(name);
   });
 }
 

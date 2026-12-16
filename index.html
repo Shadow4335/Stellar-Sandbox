@@ -13,9 +13,9 @@
       <div class="poster" aria-hidden="true">
         <i class="beam"></i><i class="ring"></i><i class="orbit high"></i><i class="orbit low"></i>
         <p class="note top left"><span data-date></span><br /><small data-time></small></p>
-        <p class="note top right">Stellar scapes<br /><small>Four destinations</small></p>
-        <p class="note bottom left">One dark sphere,<br />eight worlds,<br />a ticking star,<br />a blazing core</p>
-        <p class="note bottom right">Trajectory open,<br />four ways out,<br />pick your light</p>
+        <p class="note top right">Stellar scapes<br /><small>Five destinations</small></p>
+        <p class="note bottom left">One dark sphere,<br />eight worlds,<br />a ticking star,<br />a blazing core,<br />a cracking one</p>
+        <p class="note bottom right">Trajectory open,<br />five ways out,<br />pick your light</p>
       </div>
       <canvas aria-hidden="true"></canvas>
       <p class="intro-caption" aria-live="polite"></p>
@@ -35,6 +35,8 @@
             <span class="portal pul" aria-hidden="true"><s></s><b></b><i></i></span>Enter a Pulsar</button>
           <button type="button" class="door" data-enter="quasar">
             <span class="portal qso" aria-hidden="true"><s></s><b></b><i></i></span>Enter a Quasar</button>
+          <button type="button" class="door" data-enter="magnetar">
+            <span class="portal mag" aria-hidden="true"><s></s><b></b><i></i></span>Enter a Magnetar</button>
         </div>
       </div>
       <button type="button" class="skip">Skip intro</button>
@@ -253,6 +255,18 @@
       <canvas tabindex="0" aria-label="Magnetar view. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
       <div class="labels" aria-hidden="true"><span>To Earth</span></div>
       <p class="message" role="alert" hidden></p>
+      <button type="button" id="magnetar-pill" class="sweep" aria-expanded="false" aria-controls="magnetar-explainer">
+        <span class="orb" aria-hidden="true"><b></b><b></b><i></i></span>
+        <span class="words">
+          <span class="kicker" aria-hidden="true">Field guide <span data-count>01</span>/<span data-total>07</span></span>
+          <span class="sr-only">Explainer:</span>
+          <span data-question></span>
+        </span>
+      </button>
+      <aside id="magnetar-explainer" aria-label="How a magnetar works" hidden>
+        <button type="button" data-close aria-label="Close the explainer">×</button>
+        <div data-page></div>
+      </aside>
       <aside class="facts readout" aria-label="Magnetar readout"></aside>
       <figure id="hand-view" hidden>
         <div><video muted playsinline></video><canvas></canvas></div>

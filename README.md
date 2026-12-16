@@ -1,8 +1,9 @@
 # Stellar Sandbox
 
-A live black hole and Solar System to fly around, built on [vgpu](https://vgpu.sh). The black hole is
-Gargantua from *Interstellar*, with an interactive explainer that opens from the floating pill on the
-simulation. An independent project, not affiliated with the film.
+Five places to fly around, built on [vgpu](https://vgpu.sh): a black hole, the Solar System, a pulsar, a
+quasar and a magnetar. The black hole is Gargantua from *Interstellar*. It, the pulsar, the quasar and the
+magnetar each have an explainer that opens from the floating pill. An independent project, not affiliated
+with the film.
 
 ## Run it
 
@@ -75,6 +76,32 @@ The picture is slowed so nothing flashes more than a few times a second, and the
 The plasma is not simulated: streams along open field lines are drawn, hot spots are no smaller than 4°,
 beam colour is artistic, the radio is drawn as light scattered by dust, and the remnants are painted, not mapped.
 
+## Quasar tab
+
+A giant black hole feeding fast, in one continuous zoom from its accretion disk out to the ends of its jets,
+about nine powers of ten. Three real quasars (3C 273, the blazar 3C 279 and TON 618) or your own, from the
+**Mass**, **Feeding**, **Spin** and **Jet** sliders. **Zoom** passes the disk, the gas clouds, the dust
+torus, the host galaxy and the jets; a scale bar says how long a stretch of the picture is. **Angle** turns
+you from down the jet to edge on, which decides whether you see a blazar, a quasar or a hidden core, and
+**From Earth** uses the angle we really see it from. Sizes, brightness, colour and speeds are worked out from
+the sliders, and each scale is sped up by its own factor, given in the caption.
+
+Light is bent as round a hole that does not spin, gas turbulence, clouds, dust and jets are painted to the
+right sizes and speeds rather than simulated, brightness is squeezed into a range a screen can show, and
+several published masses and spins are good only to a factor of a few.
+
+## Magnetar tab
+
+A neutron star with a field about a thousand times a pulsar's, drawn as the twisted dipole of Thompson,
+Lyutikov and Kulkarni (2002), solved in the browser. Four real magnetars (SGR 1806−20, SGR 1900+14,
+1E 2259+586 and Swift J1818) or your own, from the **Spin**, **Field**, **Twist**, **Tilt** and **View**
+sliders, with **Zoom** beside them. The glow sits where 1 keV X-rays would resonate with electrons, and the
+readout gives the field, age, power and light curve. **Starquake** cracks the crust, lets the field spring
+back and sets off a giant flare, timed after the one from SGR 1806−20 in 2004 and played much faster.
+
+The real twist is patchy, X-ray scattering is not traced, the colours stand for invisible X-rays, and the
+cracks, hot rings, trapped cloud and supernova remnant are painted. A device set to reduce motion starts
+paused, with the flare dimmed.
 
 ## How it works
 

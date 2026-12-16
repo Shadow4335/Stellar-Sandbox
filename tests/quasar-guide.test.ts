@@ -60,8 +60,7 @@ describe("the quasar in the tour and intro", () => {
     }
   });
 
-  test("the intro has a fourth door", () => {
-    expect([...html.matchAll(/data-enter="(\w+)"/g)].map((m) => m[1])).toEqual(["sim", "solar", "pulsar", "quasar"]);
-    expect(html).toContain("Four destinations");
+  test("the intro has a door to it", () => {
+    expect(html).toContain('data-enter="quasar"');
   });
 });

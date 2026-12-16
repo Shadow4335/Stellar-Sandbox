@@ -23,9 +23,10 @@ describe("magnetar numbers", () => {
     expect(characteristicAge(preset("j1818"))).toBeLessThan(300);
   });
 
-  it("shines brighter in X-rays than its spin could pay for, except the young one", () => {
+  it("shines brighter in X-rays than its spin could pay for, where that is known", () => {
     for (const id of ["1806", "1900", "2259"]) expect(preset(id).xray).toBeGreaterThan(spinDownPower(preset(id)));
-    expect(preset("j1818").xray).toBeLessThan(spinDownPower(preset("j1818")));
+    // The catalogue lists no steady figure for the young one, so none is claimed.
+    expect(preset("j1818").xray).toBeUndefined();
   });
 
   it("builds a magnetar of your own with the field asked for", () => {
@@ -118,6 +119,8 @@ describe("the readout", () => {
     const rows = Object.fromEntries(readout(preset("1806"), 1).rows);
     expect(rows["Powered by"]).toMatch(/field/i);
     expect(rows["Field"]).toMatch(/× 10¹⁵ gauss/);
-    expect(Object.fromEntries(readout(preset("j1818"), 1).rows)["Powered by"]).toMatch(/spin/i);
+    const young = Object.fromEntries(readout(preset("j1818"), 1).rows);
+    expect(young["X-rays"]).toMatch(/no steady figure/);
+    expect(young["Powered by"]).toBeUndefined();
   });
 });

@@ -1,4 +1,5 @@
-// A neutron star and its magnetosphere, drawn in one pass. Distances are in stellar radii (12 km). The star
+// A neutron star and its magnetosphere. The soft glow round the star is marched at half size (fs_volume), and
+// the star and sky are drawn at full size over it (fs_main). Distances are in stellar radii (12 km). The star
 // is at the centre, spinning about z; its magnetic axis is tilted from z and turns with it.
 //
 // The surface is placed by the bent paths light takes round a compact star. The magnetic field is the
@@ -37,6 +38,9 @@ struct Scene {
 }
 
 @group(0) @binding(0) var<uniform> scene: Scene;
+/** The magnetosphere's light, and how much of what lies behind shows through. */
+@group(0) @binding(1) var airMap: texture_2d<f32>;
+@group(0) @binding(2) var airSampler: sampler;
 
 const PI: f32 = 3.14159265359;
 const TAU: f32 = 6.28318530718;
@@ -261,10 +265,33 @@ fn cylinder(origin: vec3f, dir: vec3f, limit: f32, pixel: f32) -> vec3f {
   return vec4f(f32((i << 1u) & 2u) * 2.0 - 1.0, f32(i & 2u) * 2.0 - 1.0, 0.0, 1.0);
 }
 
+/** The ray through a point of the picture, given as shares of its width and height. */
+fn rayAt(uv: vec2f) -> vec3f {
+  let screen = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0 - 2.0 * scene.lift) * scene.view;
+  return normalize(scene.forward + scene.right * screen.x + scene.up * screen.y);
+}
+
+/** How far a ray runs before the star takes it, or to the far side of the picture if it misses. */
+fn reach(origin: vec3f, dir: vec3f) -> f32 {
+  let along = -dot(origin, dir);
+  let b = length(origin + dir * along);
+  if (b < 1.0 / sqrt(max(1.0 - scene.compactness, 0.01)) && along > 0.0) {
+    // Rays that bend onto the star from outside its true edge are lost to it at their closest approach.
+    return select(along, along - sqrt(max(1.0 - b * b, 0.0)), b < 1.0);
+  }
+  return 2.0 * scene.volume;
+}
+
+@fragment fn fs_volume(@builtin(position) position: vec4f) -> @location(0) vec4f {
+  let dir = rayAt(position.xy / scene.resolution);
+  // Interleaved gradient noise hides banding in the steps.
+  let jitter = fract(52.9829189 * fract(dot(position.xy, vec2f(0.06711056, 0.00583715))));
+  return magnetosphere(scene.eye, dir, reach(scene.eye, dir), jitter);
+}
+
 @fragment fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let uv = position.xy / scene.resolution;
-  let screen = vec2f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0 - 2.0 * scene.lift) * scene.view;
-  let dir = normalize(scene.forward + scene.right * screen.x + scene.up * screen.y);
+  let dir = rayAt(uv);
   let pixel = 2.0 * scene.view.y / scene.resolution.y;
   let origin = scene.eye;
 
@@ -277,7 +304,6 @@ fn cylinder(origin: vec3f, dir: vec3f, limit: f32, pixel: f32) -> vec3f {
 
   var colour = vec3f(0.0);
   var behind = 1.0;
-  var farthest = 2.0 * scene.volume;
 
   if (b < edge && along > 0.0) {
     // A ray that lands on the star: find the point from how far light is bent round it.
@@ -291,8 +317,6 @@ fn cylinder(origin: vec3f, dir: vec3f, limit: f32, pixel: f32) -> vec3f {
     let cover = clamp((edge - b) / (pixel * max(along, 1.0)) + 0.5, 0.0, 1.0);
     colour = surface(n, cosE, toward) * cover;
     behind = 1.0 - cover;
-    // Rays that bend onto the star from outside its true edge are lost to it at their closest approach.
-    farthest = select(along, along - sqrt(max(1.0 - b * b, 0.0)), b < 1.0);
   }
 
   // The sky is bent round the star, so stars crowd into a ring just outside its edge.
@@ -308,9 +332,7 @@ fn cylinder(origin: vec3f, dir: vec3f, limit: f32, pixel: f32) -> vec3f {
     colour += sky(bent, across, down) * behind;
   }
 
-  // Interleaved gradient noise hides banding in the steps.
-  let jitter = fract(52.9829189 * fract(dot(position.xy, vec2f(0.06711056, 0.00583715))));
-  let air = magnetosphere(origin, dir, farthest, jitter);
-  colour = colour * air.a + air.rgb + cylinder(origin, dir, farthest, pixel) * air.a;
+  let air = textureSampleLevel(airMap, airSampler, uv, 0.0);
+  colour = colour * air.a + air.rgb + cylinder(origin, dir, reach(origin, dir), pixel) * air.a;
   return vec4f(colour, 1.0);
 }

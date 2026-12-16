@@ -1,5 +1,5 @@
 import { space } from "../audio/music";
-import { ACTS } from "./scenes";
+import { ACTS, SPIN } from "./scenes";
 
 /** The intro's sound effects, synthesised and laid out along the same clock as the pictures. */
 export function soundtrack(ctx: BaseAudioContext) {
@@ -87,6 +87,17 @@ export function soundtrack(ctx: BaseAudioContext) {
   // The black hole: two deep notes beating against each other, and the disk swirling.
   for (const hz of [41, 41.7, 82.5]) tone(story, t0 + ACTS.hole, hz, 0.17, 1.2, 4.6);
   for (let i = 0; i < 5; i++) rush(story, t0 + ACTS.hole + 0.5 + i * 0.66, 260, 900, 0.09, 0.3, 0.8);
+  // The pulsar: a blast, then a tick each time one of its beams swings towards us.
+  boom(story, t0 + ACTS.pulsar, 0.32);
+  for (let at = ACTS.pulsar + Math.PI / 2 / SPIN; at < ACTS.quasar; at += Math.PI / SPIN) {
+    rush(story, t0 + at, 2400, 900, 0.3, 0.004, 0.09);
+    bell(story, t0 + at, 1397, 0.07);
+  }
+  for (const hz of [110, 164.8]) tone(story, t0 + ACTS.pulsar + 0.3, hz, 0.06, 1, 3.4, "triangle");
+  // The quasar: a swell that opens upwards, and the jets hissing out.
+  boom(story, t0 + ACTS.quasar, 0.45);
+  rush(story, t0 + ACTS.quasar + 0.2, 500, 7000, 0.14, 1.8, 3.6);
+  for (const hz of [55, 110, 165, 220, 330]) tone(story, t0 + ACTS.quasar, hz, 0.06, 2, 4.4, "triangle");
   // The name: a shower of sparks.
   for (let i = 0; i < 22; i++) bell(story, t0 + ACTS.title + i * 0.09, 1047 * 2 ** ([0, 4, 7, 11, 14][i % 5] / 12), 0.035);
   for (const hz of [98, 147, 196, 247]) tone(story, t0 + ACTS.title, hz, 0.08, 2, 4.6, "triangle");

@@ -1,4 +1,4 @@
-/** The opening: from a single point to a black hole and a star, ending at four doors. About 22 seconds. */
+/** The opening: from a single point through a star, a black hole, a pulsar and a quasar to four doors. About 30 seconds. */
 import { ACTS, dot, seeds, TINTS, type Dot } from "./scenes";
 import { soundtrack } from "./sound";
 
@@ -8,7 +8,9 @@ const LINES: [number, string][] = [
   [ACTS.galaxy + 0.3, "Dust found dust, and began to turn."],
   [ACTS.system + 0.3, "Some of it caught fire."],
   [ACTS.collapse, "Some of it fell into itself."],
-  [ACTS.title, "Both are waiting for you."],
+  [ACTS.pulsar, "Some of it would not stop spinning."],
+  [ACTS.quasar, "And the hungriest outshone them all."],
+  [ACTS.title, "All four are waiting for you."],
   [ACTS.arrive, ""],
 ];
 const COUNT = 2600;
@@ -74,8 +76,9 @@ export function mountIntro(root: HTMLElement, enter: (view: View) => void) {
     context.fillRect(0, 0, w, h);
     context.globalCompositeOperation = "lighter";
 
-    // The bang and the collapse shake the frame and light it up.
-    const jolt = Math.max(...[ACTS.bang, ACTS.hole].map((at) => (t < at ? 0 : Math.exp(-(t - at) * 3.2))));
+    // The bang, the collapses and the quasar catching light shake the frame and light it up.
+    const jolts: [number, number][] = [[ACTS.bang, 1], [ACTS.hole, 1], [ACTS.pulsar, 0.6], [ACTS.quasar, 0.75]];
+    const jolt = Math.max(...jolts.map(([at, strength]) => (t < at ? 0 : strength * Math.exp(-(t - at) * 3.2))));
     const shake = arrived ? 0 : jolt * 7 * px;
     const cx = w / 2 + Math.sin(t * 71) * shake, cy = h / 2 + Math.cos(t * 53) * shake;
     if (!arrived && jolt > 0.02) {

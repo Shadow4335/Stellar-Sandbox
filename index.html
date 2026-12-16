@@ -13,7 +13,7 @@
       <div class="poster" aria-hidden="true">
         <i class="beam"></i><i class="ring"></i><i class="orbit high"></i><i class="orbit low"></i>
         <p class="note top left"><span data-date></span><br /><small data-time></small></p>
-        <p class="note top right">Stellar scapes<br /><small>Three destinations</small></p>
+        <p class="note top right">Stellar scapes<br /><small>Four destinations</small></p>
         <p class="note bottom left">Lensed light lining<br />one dark sphere,<br />eight patient worlds</p>
         <p class="note bottom right">Trajectory open,<br />choose a side:<br />warm or cold</p>
       </div>
@@ -33,6 +33,8 @@
             <span class="portal sol" aria-hidden="true"><s></s><b></b><i></i></span>Enter Sol System</button>
           <button type="button" class="door" data-enter="pulsar">
             <span class="portal pul" aria-hidden="true"><s></s><b></b><i></i></span>Enter a Pulsar</button>
+          <button type="button" class="door" data-enter="quasar">
+            <span class="portal qso" aria-hidden="true"><s></s><b></b><i></i></span>Enter a Quasar</button>
         </div>
       </div>
       <button type="button" class="skip">Skip intro</button>
@@ -51,6 +53,7 @@
         <button role="tab" id="tab-sim" aria-controls="sim" aria-selected="true">Simulation</button>
         <button role="tab" id="tab-solar" aria-controls="solar" aria-selected="false">Solar System</button>
         <button role="tab" id="tab-pulsar" aria-controls="pulsar" aria-selected="false">Pulsar</button>
+        <button role="tab" id="tab-quasar" aria-controls="quasar" aria-selected="false">Quasar</button>
       </nav>
     </header>
 
@@ -186,6 +189,61 @@
           <button type="button" id="pulsar-reset" title="Reset view">Reset view</button>
           <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button>
           <button type="button" id="pulsar-readout" title="Numbers and pulse profile" aria-pressed="true">Readout</button>
+        </span>
+        <p class="caption"></p>
+      </form>
+    </main>
+
+    <main id="quasar" role="tabpanel" aria-labelledby="tab-quasar" hidden>
+      <canvas tabindex="0" aria-label="Quasar view. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
+      <p class="message" role="alert" hidden></p>
+      <button type="button" id="quasar-pill" class="sweep" aria-expanded="false" aria-controls="quasar-explainer">
+        <span class="orb" aria-hidden="true"><b></b><b></b><i></i></span>
+        <span class="words">
+          <span class="kicker" aria-hidden="true">Field guide <span data-count>01</span>/<span data-total>07</span></span>
+          <span class="sr-only">Explainer:</span>
+          <span data-question></span>
+        </span>
+      </button>
+      <aside id="quasar-explainer" aria-label="How a quasar works" hidden>
+        <button type="button" data-close aria-label="Close the explainer">×</button>
+        <div data-page></div>
+      </aside>
+      <p class="scale" aria-label="Scale bar"></p>
+      <aside class="facts readout" aria-label="Quasar readout"></aside>
+      <figure id="hand-view" hidden>
+        <div><video muted playsinline></video><canvas></canvas></div>
+        <figcaption aria-live="polite"></figcaption>
+      </figure>
+      <form class="controls sweep" onsubmit="return false">
+        <button type="button" class="fold" aria-expanded="true">Hide controls</button>
+        <span class="pair presets" role="group" aria-label="Quasar">
+          <button type="button" data-preset="3c273" aria-pressed="true">3C 273</button>
+          <button type="button" data-preset="3c279" aria-pressed="false">3C 279</button>
+          <button type="button" data-preset="ton618" aria-pressed="false">TON 618</button>
+        </span>
+        <span class="dials">
+          <label class="field">Zoom <input type="range" name="zoom" min="0" max="1" step="0.001" value="0.1" />
+            <output name="zoomValue"></output></label>
+          <label class="field">Angle <input type="range" name="angle" min="1" max="90" step="1" value="35" />
+            <output name="angleValue"></output></label>
+        </span>
+        <span class="dials">
+          <label class="field">Mass <input type="range" name="mass" min="7" max="10.8" step="0.01" value="8.95" />
+            <output name="massValue"></output></label>
+          <label class="field">Feeding <input type="range" name="feed" min="-2" max="0" step="0.01" value="-0.44" />
+            <output name="feedValue"></output></label>
+          <label class="field">Spin <input type="range" name="spin" min="0" max="0.998" step="0.002" value="0.7" />
+            <output name="spinValue"></output></label>
+          <label class="field">Jet <input type="range" name="speed" min="1.2" max="30" step="0.2" value="14" />
+            <output name="speedValue"></output></label>
+        </span>
+        <span class="pair">
+          <button type="button" id="quasar-pause">Pause</button>
+          <button type="button" id="quasar-earth" title="Look at it from Earth">From Earth</button>
+          <button type="button" id="quasar-reset" title="Reset view">Reset view</button>
+          <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button>
+          <button type="button" id="quasar-readout" title="The numbers" aria-pressed="true">Readout</button>
         </span>
         <p class="caption"></p>
       </form>

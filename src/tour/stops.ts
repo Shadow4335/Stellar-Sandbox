@@ -161,8 +161,59 @@ export const STOPS: Record<Tour, Stop[]> = {
     },
     {
       at: ["#tab-sim"],
-      title: "Three worlds",
-      text: "Gargantua and the Solar System are a click away. The ? button replays this flight.",
+      title: "Other worlds",
+      text: "Gargantua, the Solar System and a quasar are a click away. The ? button replays this flight.",
+    },
+  ],
+  quasar: [
+    {
+      title: "Welcome to a quasar",
+      text: "A giant black hole in a distant galaxy, feeding so fast that it outshines every star around it. Here is a short flight.",
+    },
+    {
+      at: ["view"],
+      title: "The engine",
+      text: "A black hole and the disk of hot gas falling into it. Drag to fly round. Scroll or pinch to pull out, as far as the ends of the jets.",
+    },
+    {
+      at: ["#quasar .presets"],
+      title: "Three real quasars",
+      text: "3C 273, the first one recognised. 3C 279, whose jet points at us. TON 618, with one of the largest black holes known.",
+    },
+    {
+      at: ["#quasar .dials"],
+      title: "One long zoom",
+      text: "Zoom climbs from the disk past gas clouds, dust, the galaxy and the jets. Angle turns you from down the jet to edge on.",
+    },
+    {
+      at: ["#quasar .dials ~ .dials"],
+      title: "Build your own",
+      text: "Mass, how fast it is fed, how fast it spins and how fast its jets move. The picture and the numbers follow.",
+    },
+    {
+      at: ["#quasar .scale"],
+      title: "Keep your bearings",
+      text: "This ruler shows how long a stretch of the picture is, from light-hours to hundreds of thousands of light-years.",
+    },
+    {
+      at: ["#quasar-earth"],
+      title: "Look from Earth",
+      text: "See the chosen quasar from the side we really see it from.",
+    },
+    {
+      at: ["#quasar-pill"],
+      title: "Your field guide",
+      text: "Why it is so bright, how you weigh it, how a jet seems to outrun light. Press a question for the answer, with figures to play with.",
+    },
+    {
+      at: ["#quasar-readout", "#quasar .pair:last-of-type"],
+      title: "The numbers",
+      text: "Mass, brightness, feeding rate and sizes, and what the object looks like from where you are.",
+    },
+    {
+      at: ["#tab-sim"],
+      title: "Four worlds",
+      text: "Gargantua, the Solar System and a pulsar are a click away. The ? button replays this flight.",
     },
   ],
 };

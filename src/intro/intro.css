@@ -76,7 +76,7 @@
 .begin:hover span, .begin:focus-visible span { scale: 1.07; }
 @keyframes beckon { from { opacity: 0.9; scale: 0.9; } to { opacity: 0; scale: 1.45; } }
 
-/* Arrival: the name, then the three doors. */
+/* Arrival: the name, then the four doors. */
 .intro-arrival {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 30px; padding: 24px; text-align: center; visibility: hidden;
@@ -88,22 +88,26 @@
 }
 .intro-arrival h2 span:last-child { font-weight: 200; }
 .intro-arrival .ask { margin-top: -18px; color: var(--ink-2); font-size: 17px; }
-.doors { display: flex; flex-wrap: wrap; justify-content: center; gap: 40px; }
+.doors { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: 28px; }
+/* Too narrow for four abreast: two and two. */
+@media (min-width: 561px) and (max-width: 1099px) { .doors { grid-template-columns: repeat(2, auto); gap: 18px 40px; } }
 #intro.arrived h2 { animation: intro-title 1.1s var(--ease) both; }
 #intro.arrived .ask { animation: rise 0.6s var(--ease) both 0.35s; }
 #intro.arrived .door { animation: rise 0.7s var(--ease) backwards 0.45s; }
 #intro.arrived .door + .door { animation-delay: 0.6s; }
+#intro.arrived .door + .door + .door { animation-delay: 0.75s; }
 @keyframes intro-title { from { opacity: 0; filter: blur(8px); } }
 
 /* A door is a sphere in its orbit, with its name under a rule. */
 #intro .door {
   --glow: var(--ember);
-  display: grid; justify-items: center; gap: 18px; width: 270px; padding: 8px 8px 12px; border: 0; border-radius: 24px;
-  font: 300 25px var(--display); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 0 10px #000;
+  display: grid; justify-items: center; gap: 18px; width: 232px; padding: 8px 8px 12px; border: 0; border-radius: 24px;
+  font: 300 21px var(--display); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 0 10px #000;
   transition: translate 0.4s var(--ease);
 }
 #intro .door[data-enter="solar"] { --glow: var(--ice); }
 #intro .door[data-enter="pulsar"] { --glow: var(--volt); }
+#intro .door[data-enter="quasar"] { --glow: #c9a6ff; }
 #intro .door:hover, #intro .door:focus-visible { translate: 0 -6px; box-shadow: none; color: var(--glow); }
 .portal { position: relative; display: block; width: 140px; height: 140px; border-radius: 50%; transition: scale 0.5s var(--ease); }
 .door:hover .portal, .door:focus-visible .portal { scale: 1.08; }
@@ -148,6 +152,25 @@
 .pul s { border-style: dashed; border-color: #ffffff3d; animation: orbit 30s linear infinite; }
 .door:hover .pul b { animation-duration: 1.2s; }
 
+/* A quasar: a blazing point, its disk seen aslant, and a jet each way. */
+.qso i {
+  inset: 58px; background: radial-gradient(circle at 50% 50%, #fff 30%, #cfd8ff 55%, #c9a6ff 80%);
+  box-shadow: 0 0 26px 8px #c9a6ffaa;
+}
+.qso b {
+  left: 12px; right: 12px; top: 54px; bottom: 54px; rotate: -24deg;
+  background: radial-gradient(closest-side, #0000 30%, #ffd9a0cc 44%, #e8442c99 66%, #0000 100%);
+}
+.qso s::before, .qso s::after {
+  content: ""; position: absolute; left: 50%; width: 10px; height: 74px; margin-left: -5px; top: -8px; rotate: -24deg;
+  transform-origin: 50% 100%; translate: 0 4px;
+  background: linear-gradient(to top, #d9e0ffee, #c9a6ff00); clip-path: polygon(42% 100%, 58% 100%, 100% 0, 0 0);
+  animation: flare 2.6s ease-in-out infinite alternate;
+}
+.qso s::after { rotate: 156deg; }
+@keyframes flare { to { opacity: 0.5; } }
+.door:hover .qso s::before, .door:hover .qso s::after { animation-duration: 0.9s; }
+
 #intro .skip { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; border-color: var(--line); color: var(--ink-2); font-size: 13px; }
 
 /* Through the door. */
@@ -163,7 +186,7 @@
 @media (max-width: 560px) {
   .intro-arrival { gap: 20px; }
   .intro-arrival .ask { margin-top: -10px; }
-  .doors { gap: 14px; }
+  .doors { grid-template-columns: auto; gap: 14px; }
   #intro .door { grid-template-columns: 84px 1fr; align-items: center; justify-items: start; width: min(320px, 92vw); padding: 6px 4px; gap: 22px; font-size: 19px; letter-spacing: 0.08em; }
   .portal { zoom: 0.6; }
   #intro .begin { font-size: 42px; }

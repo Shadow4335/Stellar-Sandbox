@@ -1,4 +1,4 @@
-/** The opening: from a single point to a black hole and a star, ending at three doors. About 22 seconds. */
+/** The opening: from a single point to a black hole and a star, ending at four doors. About 22 seconds. */
 import { ACTS, dot, seeds, TINTS, type Dot } from "./scenes";
 import { soundtrack } from "./sound";
 
@@ -12,8 +12,9 @@ const LINES: [number, string][] = [
   [ACTS.arrive, ""],
 ];
 const COUNT = 2600;
+type View = "sim" | "solar" | "pulsar" | "quasar";
 
-export function mountIntro(root: HTMLElement, enter: (view: "sim" | "solar" | "pulsar") => void) {
+export function mountIntro(root: HTMLElement, enter: (view: View) => void) {
   const behind = [...document.querySelectorAll<HTMLElement>("header, main")];
   const canvas = root.querySelector("canvas")!;
   const context = canvas.getContext("2d")!;
@@ -162,7 +163,7 @@ export function mountIntro(root: HTMLElement, enter: (view: "sim" | "solar" | "p
     if (playing || arrived) spell();
   };
 
-  const leave = (view: "sim" | "solar" | "pulsar") => {
+  const leave = (view: View) => {
     if (leaving) return;
     leaving = true;
     removeEventListener("keydown", onKey);
@@ -190,8 +191,8 @@ export function mountIntro(root: HTMLElement, enter: (view: "sim" | "solar" | "p
   root.querySelector(".quiet")!.addEventListener("click", () => begin(false));
   root.querySelector(".skip")!.addEventListener("click", skip);
   root.querySelectorAll<HTMLButtonElement>("[data-enter]").forEach((door) => {
-    door.addEventListener("click", () => leave(door.dataset.enter as "sim" | "solar" | "pulsar"));
-    door.addEventListener("pointerenter", () => sounds?.hover({ sim: 196, solar: 523, pulsar: 659 }[door.dataset.enter as "sim" | "solar" | "pulsar"]));
+    door.addEventListener("click", () => leave(door.dataset.enter as View));
+    door.addEventListener("pointerenter", () => sounds?.hover({ sim: 196, solar: 523, pulsar: 659, quasar: 784 }[door.dataset.enter as View]));
   });
   addEventListener("keydown", onKey);
   addEventListener("resize", onResize);

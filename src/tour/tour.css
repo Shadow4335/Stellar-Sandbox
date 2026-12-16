@@ -1,6 +1,7 @@
 /* The first flight: everything dims but a lens of light, and a card in the poster's colours. */
 .tour { position: fixed; inset: 0; z-index: 9; overflow: hidden; --accent: var(--ember); animation: tour-in 0.6s ease; }
 .tour.solar { --accent: var(--ice); }
+.tour.quasar { --accent: #c9a6ff; }
 @keyframes tour-in { from { opacity: 0; } }
 
 .tour-lens {

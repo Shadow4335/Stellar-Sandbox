@@ -18,6 +18,7 @@
 #solar { --accent: var(--ice); }
 #pulsar { --accent: var(--volt); }
 #quasar { --accent: #c9a6ff; }
+#magnetar { --accent: #ff7eb6; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 400 15px/1.5 var(--body); }
@@ -87,12 +88,12 @@ nav, .segmented {
   position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 0; border: 0;
   border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--line);
 }
-nav { width: 620px; grid-template-columns: repeat(4, 1fr); }
+nav { width: 720px; grid-template-columns: repeat(5, 1fr); }
 nav::before, nav::after, .segmented::before, .segmented::after {
   content: ""; position: absolute; transition: translate 0.6s cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 nav::after, .segmented::after {
-  top: 6px; bottom: 6px; left: 12px; width: calc(50% - 24px); border-radius: var(--r-pill); background: var(--ink);
+  top: 6px; bottom: 6px; left: var(--gap, 12px); width: calc(50% - 2 * var(--gap, 12px)); border-radius: var(--r-pill); background: var(--ink);
   box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 nav::before, .segmented::before {
@@ -102,22 +103,25 @@ nav::before, .segmented::before {
 nav:has(#tab-solar[aria-selected="true"]) { --accent: var(--ice); }
 nav:has(#tab-pulsar[aria-selected="true"]) { --accent: var(--volt); }
 nav:has(#tab-quasar[aria-selected="true"]) { --accent: #c9a6ff; }
-/* Four tabs, so each takes a quarter. The two-way switches keep their halves. */
-nav::after { width: calc(25% - 24px); }
-nav::before { width: 25%; }
-nav:has(#tab-solar[aria-selected="true"])::after, .segmented:has(label:last-of-type input:checked)::after { translate: calc(100% + 24px); }
+nav:has(#tab-magnetar[aria-selected="true"]) { --accent: #ff7eb6; }
+/* Five tabs, so each takes a fifth. The two-way switches keep their halves. */
+nav::after { width: calc(20% - 2 * var(--gap, 12px)); }
+nav::before { width: 20%; }
+nav:has(#tab-solar[aria-selected="true"])::after, .segmented:has(label:last-of-type input:checked)::after { translate: calc(100% + 2 * var(--gap, 12px)); }
 nav:has(#tab-solar[aria-selected="true"])::before, .segmented:has(label:last-of-type input:checked)::before { translate: 100%; }
-nav:has(#tab-pulsar[aria-selected="true"])::after { translate: calc(200% + 48px); }
+nav:has(#tab-pulsar[aria-selected="true"])::after { translate: calc(200% + 4 * var(--gap, 12px)); }
 nav:has(#tab-pulsar[aria-selected="true"])::before { translate: 200%; }
-nav:has(#tab-quasar[aria-selected="true"])::after { translate: calc(300% + 72px); }
+nav:has(#tab-quasar[aria-selected="true"])::after { translate: calc(300% + 6 * var(--gap, 12px)); }
 nav:has(#tab-quasar[aria-selected="true"])::before { translate: 300%; }
+nav:has(#tab-magnetar[aria-selected="true"])::after { translate: calc(400% + 8 * var(--gap, 12px)); }
+nav:has(#tab-magnetar[aria-selected="true"])::before { translate: 400%; }
 nav button {
   position: relative; z-index: 2; min-height: 48px; padding: 0; border: 0; color: var(--ink-2);
   font: 400 16px var(--display); letter-spacing: 0.08em; text-transform: uppercase;
 }
 nav button:hover { box-shadow: none; color: var(--accent); }
 nav button[aria-selected="true"] { color: var(--on-accent); font-weight: 600; }
-/* Where four wide tabs would push the header onto a second row, they close up into the width three had. */
+/* Where five wide tabs would push the header onto a second row, they close up into the width three had. */
 @media (min-width: 561px) and (max-width: 1359px) {
   nav { width: 500px; }
   nav button { font-size: 13px; letter-spacing: 0.04em; white-space: nowrap; }
@@ -126,6 +130,9 @@ nav button[aria-selected="true"] { color: var(--on-accent); font-weight: 600; }
 /* Music and the black hole's quality setting sit beside the tabs. Quality goes when there is nothing for it to change. */
 #tour-button { margin-left: auto; }
 #music { flex: none; }
+/* The magnetar has no tour yet. */
+header:has(#tab-magnetar[aria-selected="true"]) #tour-button { display: none; }
+header:has(#tab-magnetar[aria-selected="true"]) #music { margin-left: auto; }
 .quality {
   display: flex; align-items: center; height: 48px; padding-left: 18px; border-radius: var(--r-pill);
   box-shadow: inset 0 0 0 1px var(--line); color: var(--dim);
@@ -136,15 +143,15 @@ nav button[aria-selected="true"] { color: var(--on-accent); font-weight: 600; }
   font: 500 16px var(--display); letter-spacing: 0.1em; text-transform: uppercase;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23f5f3ef' stroke-width='1.2'/%3E%3C/svg%3E") right 15px center no-repeat;
 }
-header:has(:is(#tab-solar, #tab-pulsar, #tab-quasar)[aria-selected="true"]) .quality, body:has(#controls[hidden]) .quality { display: none; }
+header:has(:is(#tab-solar, #tab-pulsar, #tab-quasar, #tab-magnetar)[aria-selected="true"]) .quality, body:has(#controls[hidden]) .quality { display: none; }
 .more { display: none; }
 
-#sim, #solar, #pulsar, #quasar { position: fixed; inset: 0; }
-canvas.stage, :is(#sim, #solar, #pulsar, #quasar) canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
-#sim canvas:active, #solar canvas:active, #pulsar canvas:active, #quasar canvas:active { cursor: grabbing; }
+#sim, #solar, #pulsar, #quasar, #magnetar { position: fixed; inset: 0; }
+canvas.stage, :is(#sim, #solar, #pulsar, #quasar, #magnetar) canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#sim canvas:active, #solar canvas:active, #pulsar canvas:active, #quasar canvas:active, #magnetar canvas:active { cursor: grabbing; }
 
 /* The poster's weather: beam, teal haze and grain at the edges only, so the model in the middle is untouched. */
-#sim::before, #solar::before, #pulsar::before, #quasar::before {
+#sim::before, #solar::before, #pulsar::before, #quasar::before, #magnetar::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
   background:
     var(--grain),
@@ -162,7 +169,7 @@ canvas.stage, :is(#sim, #solar, #pulsar, #quasar) canvas { width: 100%; height: 
   background: var(--panel); border-top: 1px solid var(--line-2);
 }
 #hand-view div { position: relative; aspect-ratio: 4 / 3; transform: scaleX(-1); overflow: hidden; }
-#hand-view video, #sim #hand-view canvas, #solar #hand-view canvas, #pulsar #hand-view canvas, #quasar #hand-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#hand-view video, #sim #hand-view canvas, #solar #hand-view canvas, #pulsar #hand-view canvas, #quasar #hand-view canvas, #magnetar #hand-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #hand-view video { object-fit: cover; }
 #hand-view canvas { object-fit: cover; }
 #hand-view figcaption { padding: 8px 10px; text-align: right; color: var(--accent); font-size: 13px; }
@@ -239,33 +246,33 @@ output {
 }
 
 /* Pills with a moon on their rim, which sets off round them when you come near. */
-#pause, #solar-pause, #pulsar-pause, #quasar-pause, #pulsar-earth, #quasar-earth, #pulsar-listen, #pulsar-readout, #quasar-readout, .presets button, .more, #drop {
+#pause, #solar-pause, #pulsar-pause, #quasar-pause, #magnetar-pause, #magnetar-quake, #pulsar-earth, #quasar-earth, #magnetar-earth, #pulsar-listen, #pulsar-readout, #quasar-readout, #magnetar-readout, .presets button, .more, #drop {
   position: relative; min-width: 108px; height: 48px; font: 500 16px var(--display); letter-spacing: 0.16em;
   text-transform: uppercase; white-space: nowrap;
 }
-#pause::after, #solar-pause::after, #pulsar-pause::after, #quasar-pause::after, #pulsar-earth::after, #quasar-earth::after, #pulsar-listen::after, #pulsar-readout::after, #quasar-readout::after, .presets button::after, .more::after, #drop::after {
+#pause::after, #solar-pause::after, #pulsar-pause::after, #quasar-pause::after, #magnetar-pause::after, #magnetar-quake::after, #pulsar-earth::after, #quasar-earth::after, #magnetar-earth::after, #pulsar-listen::after, #pulsar-readout::after, #quasar-readout::after, #magnetar-readout::after, .presets button::after, .more::after, #drop::after {
   content: ""; position: absolute; top: 0; left: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--ink);
   box-shadow: 0 0 8px 1px var(--accent); offset-path: border-box; offset-distance: 9%; opacity: 0; transition: opacity 0.3s;
 }
-#pause:is(:hover, :focus-visible)::after, #solar-pause:is(:hover, :focus-visible)::after, :is(#pulsar-pause, #quasar-pause, #pulsar-earth, #quasar-earth, #pulsar-listen, #pulsar-readout, #quasar-readout, .presets button):is(:hover, :focus-visible)::after, .more:hover::after, #drop:is(:hover, :focus-visible)::after {
+#pause:is(:hover, :focus-visible)::after, #solar-pause:is(:hover, :focus-visible)::after, :is(#pulsar-pause, #quasar-pause, #magnetar-pause, #magnetar-quake, #pulsar-earth, #quasar-earth, #magnetar-earth, #pulsar-listen, #pulsar-readout, #quasar-readout, #magnetar-readout, .presets button):is(:hover, :focus-visible)::after, .more:hover::after, #drop:is(:hover, :focus-visible)::after {
   animation: rim 2.2s linear infinite; opacity: 1;
 }
 @keyframes rim { from { offset-distance: 9%; } to { offset-distance: 109%; } }
 
 /* Reset, hand control and music are small worlds: a circle, and a ring with a moon. Their names stay for screen readers. */
-#reset, #solar-reset, #pulsar-reset, #quasar-reset, #hand, #music, #tour-button { position: relative; flex: none; width: 46px; height: 46px; padding: 0; font-size: 0; border-color: var(--line); }
-#reset::before, #solar-reset::before, #pulsar-reset::before, #quasar-reset::before, #hand::before, #music::before, #tour-button::before {
+#reset, #solar-reset, #pulsar-reset, #quasar-reset, #magnetar-reset, #hand, #music, #tour-button { position: relative; flex: none; width: 46px; height: 46px; padding: 0; font-size: 0; border-color: var(--line); }
+#reset::before, #solar-reset::before, #pulsar-reset::before, #quasar-reset::before, #magnetar-reset::before, #hand::before, #music::before, #tour-button::before {
   content: ""; position: absolute; inset: 12px; background: var(--ink); mask: var(--icon) center / contain no-repeat;
 }
-#reset::after, #solar-reset::after, #pulsar-reset::after, #quasar-reset::after, #hand::after, #music::after, #tour-button::after {
+#reset::after, #solar-reset::after, #pulsar-reset::after, #quasar-reset::after, #magnetar-reset::after, #hand::after, #music::after, #tour-button::after {
   content: ""; position: absolute; inset: -5px; border-radius: 50%; pointer-events: none; rotate: 40deg;
   background: radial-gradient(circle at 50% 3px, var(--ink) 2.5px, #0000 3px); opacity: 0; transition: opacity 0.3s;
 }
-:is(#reset, #solar-reset, #pulsar-reset, #quasar-reset, #hand, #music, #tour-button):is(:hover, :focus-visible)::after, :is(#hand, #music)[aria-pressed="true"]::after {
+:is(#reset, #solar-reset, #pulsar-reset, #quasar-reset, #magnetar-reset, #hand, #music, #tour-button):is(:hover, :focus-visible)::after, :is(#hand, #music)[aria-pressed="true"]::after {
   animation: turn 4s linear infinite; opacity: 1;
 }
 @keyframes turn { from { rotate: 40deg; } to { rotate: 400deg; } }
-#reset, #solar-reset, #pulsar-reset, #quasar-reset { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5'/%3E%3C/svg%3E"); }
+#reset, #solar-reset, #pulsar-reset, #quasar-reset, #magnetar-reset { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5'/%3E%3C/svg%3E"); }
 #tour-button { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.500 8.500a3.500 3.500 0 1 1 5.200 3.100c-1.100.6-1.7 1.400-1.700 2.600M12 19h.01'/%3E%3C/svg%3E"); }
 #hand { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 13V5.5a1.5 1.5 0 0 1 3 0V11V4a1.5 1.5 0 0 1 3 0v7V5.500a1.5 1.5 0 0 1 3 0V13.500c0 4.500-2.500 7.500-6 7.500-2.800 0-4.300-1.200-5.800-3.800L3.500 13.800c-.7-1.300.9-2.500 2-1.300L8 15'/%3E%3C/svg%3E"); }
 #music { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18V5.5l11-2V16'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Ccircle cx='17' cy='16' r='3'/%3E%3C/svg%3E"); }
@@ -346,6 +353,7 @@ output {
 #solar:has(.facts:not([hidden])) #hand-view { right: auto; left: 28px; }
 #pulsar:has(.facts:not([hidden])) #hand-view { right: auto; left: 28px; }
 #quasar:has(.facts:not([hidden])) #hand-view { right: auto; left: 28px; }
+#magnetar:has(.facts:not([hidden])) #hand-view { right: auto; left: 28px; }
 /* How long a stretch of the picture is, under the header on the left. */
 .scale {
   position: absolute; top: calc(var(--head, 80px) + 96px); left: 28px; margin: 0; padding-top: 6px; border-top: 2px solid var(--ink);
@@ -391,7 +399,14 @@ output {
 /* Where the header wraps onto a second row, the pill and the panel start below it. */
 @media (max-width: 1199px) { #sim { --head: 144px; } }
 @media (min-width: 561px) and (max-width: 699px) { #sim { --head: 204px; } }
-@media (max-width: 999px) { #pulsar { --head: 144px; } }
+@media (max-width: 999px) { #pulsar, #magnetar { --head: 144px; } }
+@media (min-width: 561px) and (max-width: 999px) { #magnetar .facts { top: 144px; } }
+/* Six dials: two rows of three. */
+@media (min-width: 561px) and (max-width: 1599px) {
+  #magnetar .dials { display: grid; grid-template-columns: repeat(3, minmax(0, 190px)); gap: 6px 20px; }
+  #magnetar .dials::before { display: none; }
+}
+#magnetar .field output { white-space: nowrap; }
 :is(#sim, #pulsar, #quasar) { --drawer: min(540px, 44vw); }
 :is(#explainer, #pulsar-explainer, #quasar-explainer) {
   position: absolute; top: var(--head, 80px); bottom: 16px; left: 16px; width: calc(var(--drawer) - 32px); z-index: 3;
@@ -504,7 +519,7 @@ dt .dim { display: block; margin-top: 2px; color: var(--dim); font: 400 13px var
   .facts { --pad: 16px; top: 130px; left: 8px; right: 8px; width: auto; max-height: 30vh; border-radius: 20px; }
   .facts .head { padding-block: 16px 12px; }
   .facts h2 { font-size: 30px; }
-  :is(#solar, #pulsar, #quasar):has(.facts:not([hidden])) #hand-view { top: calc(30vh + 138px); left: 8px; }
+  :is(#solar, #pulsar, #quasar, #magnetar):has(.facts:not([hidden])) #hand-view { top: calc(30vh + 138px); left: 8px; }
   .readout { max-height: 40vh; }
   /* The dock becomes a bottom sheet: scale switch, then the buttons, then the sliders. */
   #controls, .controls {
@@ -516,7 +531,7 @@ dt .dim { display: block; margin-top: 2px; color: var(--dim); font: 400 13px var
   .switches, .segmented { width: 100%; }
   #solar-pause, #solar-reset, .controls #hand { order: 1; }
   /* The pulsar dock: four pulsars in a row, three buttons under them, the dials, then the small worlds. */
-  .presets button, #pulsar-pause, #quasar-pause, #pulsar-earth, #quasar-earth, #pulsar-listen, #pulsar-readout, #quasar-readout {
+  .presets button, #pulsar-pause, #quasar-pause, #pulsar-earth, #quasar-earth, #pulsar-listen, #pulsar-readout, #quasar-readout, #magnetar-quake, #magnetar-pause, #magnetar-earth, #magnetar-readout {
     min-width: 0; padding-inline: 2px; font-size: 11px; letter-spacing: 0.05em;
   }
   .presets button { flex: 1 1 calc(25% - 10px); order: 0; }
@@ -524,6 +539,13 @@ dt .dim { display: block; margin-top: 2px; color: var(--dim); font: 400 13px var
   #pulsar-reset, #pulsar .controls #hand, #pulsar-readout { order: 3; }
   #pulsar-readout { flex: 1 1 100px; }
   #pulsar .controls .field { flex: 1 1 40%; }
+  #magnetar-quake, #magnetar-pause, #magnetar-earth { flex: 1 1 calc(33% - 10px); order: 1; }
+  #magnetar-reset, #magnetar .controls #hand, #magnetar-readout { order: 3; }
+  #magnetar-readout { flex: 1 1 100px; }
+  #magnetar .controls .field { flex: 1 1 40%; }
+  #magnetar .presets button { flex: 1 1 calc(50% - 10px); }
+  nav .long { display: none; }
+  nav { --gap: 2px; }
   #quasar .presets button { flex: 1 1 calc(33% - 10px); }
   #quasar-pause, #quasar-earth { flex: 1 1 calc(50% - 10px); order: 1; }
   #quasar-reset, #quasar .controls #hand, #quasar-readout { order: 3; }

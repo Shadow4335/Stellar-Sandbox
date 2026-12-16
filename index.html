@@ -51,9 +51,10 @@
         </select></label>
       <nav class="sweep" role="tablist" aria-label="Views">
         <button role="tab" id="tab-sim" aria-controls="sim" aria-selected="true">Simulation</button>
-        <button role="tab" id="tab-solar" aria-controls="solar" aria-selected="false">Solar System</button>
+        <button role="tab" id="tab-solar" aria-controls="solar" aria-selected="false">Solar<span class="long"> System</span></button>
         <button role="tab" id="tab-pulsar" aria-controls="pulsar" aria-selected="false">Pulsar</button>
         <button role="tab" id="tab-quasar" aria-controls="quasar" aria-selected="false">Quasar</button>
+        <button role="tab" id="tab-magnetar" aria-controls="magnetar" aria-selected="false">Magnetar</button>
       </nav>
     </header>
 
@@ -244,6 +245,50 @@
           <button type="button" id="quasar-reset" title="Reset view">Reset view</button>
           <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button>
           <button type="button" id="quasar-readout" title="The numbers" aria-pressed="true">Readout</button>
+        </span>
+        <p class="caption"></p>
+      </form>
+    </main>
+    <main id="magnetar" role="tabpanel" aria-labelledby="tab-magnetar" hidden>
+      <canvas tabindex="0" aria-label="Magnetar view. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
+      <div class="labels" aria-hidden="true"><span>To Earth</span></div>
+      <p class="message" role="alert" hidden></p>
+      <aside class="facts readout" aria-label="Magnetar readout"></aside>
+      <figure id="hand-view" hidden>
+        <div><video muted playsinline></video><canvas></canvas></div>
+        <figcaption aria-live="polite"></figcaption>
+      </figure>
+      <form class="controls sweep" onsubmit="return false">
+        <button type="button" class="fold" aria-expanded="true">Hide controls</button>
+        <span class="pair presets" role="group" aria-label="Magnetar">
+          <button type="button" data-preset="1806" aria-pressed="true">SGR 1806−20</button>
+          <button type="button" data-preset="1900" aria-pressed="false">SGR 1900+14</button>
+          <button type="button" data-preset="2259" aria-pressed="false">1E 2259+586</button>
+          <button type="button" data-preset="j1818" aria-pressed="false">Swift J1818</button>
+        </span>
+        <span class="dials">
+          <label class="field">Spin <input type="range" name="period" min="0" max="1.1" step="0.002" value="0.878" />
+            <output name="periodValue"></output></label>
+          <label class="field">Field <input type="range" name="field" min="13.5" max="15.5" step="0.005" value="15.29" />
+            <output name="fieldValue"></output></label>
+          <label class="field">Twist <input type="range" name="twist" min="0" max="2" step="0.02" value="1.2" />
+            <output name="twistValue"></output></label>
+          <label class="field">Tilt <input type="range" name="tilt" min="0" max="90" step="1" value="45" />
+            <output name="tiltValue"></output></label>
+          <label class="field">View <input type="range" name="view" min="0" max="90" step="1" value="60" />
+            <output name="viewValue"></output></label>
+          <label class="field">Zoom <input type="range" name="zoom" min="0.302" max="2.477" step="0.005" value="1.447" />
+            <output name="zoomValue"></output></label>
+        </span>
+        <span class="pair">
+          <button type="button" id="magnetar-quake" title="Crack the crust and set off a giant flare">Starquake</button>
+          <button type="button" id="magnetar-pause">Pause</button>
+          <button type="button" id="magnetar-earth" title="Look at the star from Earth">From Earth</button>
+        </span>
+        <span class="pair">
+          <button type="button" id="magnetar-reset" title="Reset view">Reset view</button>
+          <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button>
+          <button type="button" id="magnetar-readout" title="Numbers and light curve" aria-pressed="true">Readout</button>
         </span>
         <p class="caption"></p>
       </form>

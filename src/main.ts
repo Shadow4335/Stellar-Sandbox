@@ -15,10 +15,10 @@ import { mountSim, type Sim } from "./ui/sim";
 import { mountPulsar } from "./ui/pulsar";
 import { mountQuasar } from "./ui/quasar";
 import { mountSolar } from "./ui/solar";
+import { mountExplorer } from "./ui/explorer";
 
 type View = "sim" | "solar" | "pulsar" | "quasar" | "magnetar" | "gravastar";
 
-const tabs = [...document.querySelectorAll<HTMLButtonElement>("[role=tab]")];
 // One graphics device, shared by the rendered views.
 const gpu = init().catch((error) => {
   console.error(error);
@@ -34,7 +34,7 @@ const preloadMaps = () => {
   if (navigator.gpu && !saving) void fetchMaps().catch(() => {});
 };
 for (const type of ["pointerenter", "pointerdown", "focus"]) {
-  document.querySelector("#tab-solar")!.addEventListener(type, preloadMaps);
+  document.querySelector('[data-go="solar"]')!.addEventListener(type, preloadMaps);
 }
 // The explainer needs no graphics device, so it is ready even where the simulation is not.
 const pill = mountPill(document.querySelector("#sim")!);
@@ -46,13 +46,11 @@ mountPill(document.querySelector("#gravastar")!, gravastarGuide);
 dress();
 mountMusic(document.querySelector("#music")!);
 const tour = mountTour(document.querySelector("#tour-button")!);
+const explorer = mountExplorer((name) => show(name as View));
 
 function show(name: View) {
-  for (const tab of tabs) {
-    const selected = tab.id === `tab-${name}`;
-    tab.setAttribute("aria-selected", String(selected));
-    document.getElementById(tab.getAttribute("aria-controls")!)!.hidden = !selected;
-  }
+  for (const main of document.querySelectorAll<HTMLElement>("main")) main.hidden = main.id !== name;
+  explorer.mark(name);
   history.replaceState(null, "", name === "sim" ? location.pathname : `#${name}`);
   void gpu.then((device) => {
     // Stop the other first, so the camera is released before this view can ask for it.
@@ -62,7 +60,6 @@ function show(name: View) {
   });
 }
 
-for (const tab of tabs) tab.addEventListener("click", () => show(tab.id.slice(4) as View));
 // A link to a view goes straight to it. The bare address opens with the intro, and no view draws until a
 // door is chosen. Old links to the explainer tab open its panel.
 const intro = document.querySelector<HTMLElement>("#intro")!;

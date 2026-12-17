@@ -44,6 +44,8 @@
       <button type="button" class="skip">Skip intro</button>
     </div>
     <header>
+      <button type="button" id="explore" aria-haspopup="dialog" aria-controls="explorer" aria-expanded="false" data-view="sim">
+        <span class="burger" aria-hidden="true"></span><span class="sr-only">Explore. You are at </span><span data-here>Gargantua</span></button>
       <h1><span class="mark" aria-hidden="true"></span>Stellar <span class="thin">Sandbox</span></h1>
       <button type="button" id="tour-button" title="Replay the tour">Replay the tour</button>
       <button type="button" id="music" title="Music" aria-pressed="false">Music</button>
@@ -53,17 +55,38 @@
           <option value="medium">Medium</option>
           <option value="high" selected>High</option>
         </select></label>
-      <nav class="sweep" role="tablist" aria-label="Views">
-        <button role="tab" id="tab-sim" aria-controls="sim" aria-selected="true">Simulation</button>
-        <button role="tab" id="tab-solar" aria-controls="solar" aria-selected="false">Solar<span class="long"> System</span></button>
-        <button role="tab" id="tab-pulsar" aria-controls="pulsar" aria-selected="false">Pulsar</button>
-        <button role="tab" id="tab-quasar" aria-controls="quasar" aria-selected="false">Quasar</button>
-        <button role="tab" id="tab-magnetar" aria-controls="magnetar" aria-selected="false">Magnetar</button>
-        <button role="tab" id="tab-gravastar" aria-controls="gravastar" aria-selected="false">Gravastar</button>
-      </nav>
     </header>
 
-    <main id="sim" role="tabpanel" aria-labelledby="tab-sim">
+    <dialog id="explorer" aria-labelledby="explorer-title">
+      <div class="explorer-panel">
+        <div class="explorer-head">
+          <h2 id="explorer-title">Explore</h2>
+          <button type="button" data-shut aria-label="Close the explorer">×</button>
+        </div>
+        <ul>
+        <li><button type="button" class="card" data-go="sim">
+          <span class="portal hole" aria-hidden="true"><s></s><i></i><b></b></span>
+          <b class="card-name">Gargantua</b><span class="card-line">A spinning black hole and the light it bends.</span></button></li>
+        <li><button type="button" class="card" data-go="solar">
+          <span class="portal sol" aria-hidden="true"><s></s><b></b><i></i></span>
+          <b class="card-name">Sol System</b><span class="card-line">Planets, moons and belts on their true orbits.</span></button></li>
+        <li><button type="button" class="card" data-go="pulsar">
+          <span class="portal pul" aria-hidden="true"><s></s><b></b><i></i></span>
+          <b class="card-name">Pulsar</b><span class="card-line">A spinning neutron star sweeping its beams.</span></button></li>
+        <li><button type="button" class="card" data-go="quasar">
+          <span class="portal qso" aria-hidden="true"><s></s><b></b><i></i></span>
+          <b class="card-name">Quasar</b><span class="card-line">A feeding giant with jets across space.</span></button></li>
+        <li><button type="button" class="card" data-go="magnetar">
+          <span class="portal mag" aria-hidden="true"><s></s><b></b><i></i></span>
+          <b class="card-name">Magnetar</b><span class="card-line">A twisted magnetic field and its flares.</span></button></li>
+        <li><button type="button" class="card" data-go="gravastar">
+          <span class="portal grv" aria-hidden="true"><s></s><b></b><i></i></span>
+          <b class="card-name">Gravastar</b><span class="card-line">A black hole's double with no horizon.</span></button></li>
+        </ul>
+      </div>
+    </dialog>
+
+    <main id="sim" aria-label="Gargantua">
       <canvas tabindex="0" aria-label="Black hole view. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
       <p id="message" role="alert" hidden></p>
       <button type="button" id="pill" class="sweep" aria-expanded="false" aria-controls="explainer">
@@ -115,7 +138,7 @@
       </form>
     </main>
 
-    <main id="solar" role="tabpanel" aria-labelledby="tab-solar" hidden>
+    <main id="solar" aria-label="Sol System" hidden>
       <canvas tabindex="0" aria-label="Solar system view. Click a body for facts. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
       <div class="labels" aria-hidden="true"></div>
       <p class="message" role="alert" hidden></p>
@@ -147,7 +170,7 @@
       </form>
     </main>
 
-    <main id="pulsar" role="tabpanel" aria-labelledby="tab-pulsar" hidden>
+    <main id="pulsar" aria-label="Pulsar" hidden>
       <canvas tabindex="0" aria-label="Pulsar view. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
       <div class="labels" aria-hidden="true"><span>To Earth</span></div>
       <p class="message" role="alert" hidden></p>
@@ -200,7 +223,7 @@
       </form>
     </main>
 
-    <main id="quasar" role="tabpanel" aria-labelledby="tab-quasar" hidden>
+    <main id="quasar" aria-label="Quasar" hidden>
       <canvas tabindex="0" aria-label="Quasar view. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
       <p class="message" role="alert" hidden></p>
       <button type="button" id="quasar-pill" class="sweep" aria-expanded="false" aria-controls="quasar-explainer">
@@ -254,7 +277,7 @@
         <p class="caption"></p>
       </form>
     </main>
-    <main id="magnetar" role="tabpanel" aria-labelledby="tab-magnetar" hidden>
+    <main id="magnetar" aria-label="Magnetar" hidden>
       <canvas tabindex="0" aria-label="Magnetar view. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
       <div class="labels" aria-hidden="true"><span>To Earth</span></div>
       <p class="message" role="alert" hidden></p>
@@ -310,7 +333,7 @@
         <p class="caption"></p>
       </form>
     </main>
-    <main id="gravastar" role="tabpanel" aria-labelledby="tab-gravastar" hidden>
+    <main id="gravastar" aria-label="Gravastar" hidden>
       <canvas tabindex="0" aria-label="Gravastar view. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
       <p class="message" role="alert" hidden></p>
       <button type="button" id="gravastar-pill" class="sweep" aria-expanded="false" aria-controls="gravastar-explainer">

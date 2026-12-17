@@ -5,6 +5,9 @@ quasar, a magnetar and a gravastar. The black hole is Gargantua from *Interstell
 quasar, the magnetar and the gravastar each have an explainer that opens from the floating pill. An
 independent project, not affiliated with the film.
 
+The button at the top left names the place you are in and opens the explorer, a drawer with a card for each
+place. Escape, the close button or a click beside it shuts it.
+
 ## Run it
 
 ```sh

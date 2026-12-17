@@ -84,47 +84,35 @@ header::after { left: auto; right: 28px; top: 8px; }
   background: radial-gradient(circle at 50% 2.5px, var(--ember) 2.5px, #0000 3px);
 }
 @keyframes orbit { to { rotate: 1turn; } }
-/* The two switches: the chosen side is a white planet with its ring and one moon. */
-nav, .segmented {
+/* The two-way switches: the chosen side is a white planet with its ring and one moon. */
+.segmented {
   position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 0; border: 0;
   border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--line);
 }
-nav { width: 720px; grid-template-columns: repeat(6, 1fr); }
-nav::before, nav::after, .segmented::before, .segmented::after {
+.segmented::before, .segmented::after {
   content: ""; position: absolute; transition: translate 0.6s cubic-bezier(0.3, 1.3, 0.5, 1);
 }
-nav::after, .segmented::after {
+.segmented::after {
   top: 6px; bottom: 6px; left: var(--gap, 12px); width: calc(50% - 2 * var(--gap, 12px)); border-radius: var(--r-pill); background: var(--ink);
   box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 55%, transparent);
 }
-nav::before, .segmented::before {
+.segmented::before {
   top: -3px; bottom: -3px; left: 0; width: 50%; pointer-events: none; z-index: 1;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 136 54' preserveAspectRatio='none'%3E%3Cg transform='rotate(-8 68 27)'%3E%3Cpath d='M5 27a63 17 0 0 0 126 0' fill='none' stroke='%23f5f3ef' stroke-opacity='.75' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M5 27a63 17 0 0 1 126 0' fill='none' stroke='%23f5f3ef' stroke-opacity='.28' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3Ccircle cx='13' cy='17' r='3.2' fill='%23ff8a4c'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
-nav:has(#tab-solar[aria-selected="true"]) { --accent: var(--ice); --x: 1; }
-nav:has(#tab-pulsar[aria-selected="true"]) { --accent: var(--volt); --x: 2; }
-nav:has(#tab-quasar[aria-selected="true"]) { --accent: #c9a6ff; --x: 3; }
-nav:has(#tab-magnetar[aria-selected="true"]) { --accent: #ff7eb6; --x: 4; }
-nav:has(#tab-gravastar[aria-selected="true"]) { --accent: #7ee7b8; --x: 5; }
-/* Six tabs, so each takes a sixth. The two-way switches keep their halves. */
-nav::after { width: calc(100% / 6 - 2 * var(--gap, 12px)); translate: calc(var(--x, 0) * (100% + 2 * var(--gap, 12px))); }
-nav::before { width: calc(100% / 6); translate: calc(var(--x, 0) * 100%); }
 .segmented:has(label:last-of-type input:checked)::after { translate: calc(100% + 2 * var(--gap, 12px)); }
 .segmented:has(label:last-of-type input:checked)::before { translate: 100%; }
-nav button {
-  position: relative; z-index: 2; min-height: 48px; padding: 0; border: 0; color: var(--ink-2);
-  font: 400 14px var(--display); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap;
-}
-nav button:hover { box-shadow: none; color: var(--accent); }
-nav button[aria-selected="true"] { color: var(--on-accent); font-weight: 600; }
-/* Where six wide tabs would push the header onto a second row, they close up and shorten a name. */
-@media (min-width: 561px) and (max-width: 1359px) {
-  nav { width: 500px; --gap: 3px; }
-  nav button { font-size: 11px; letter-spacing: 0.02em; }
-  nav .long { display: none; }
+
+/* On middling screens the title and quality give up room, so the header keeps to one row. */
+@media (min-width: 561px) and (max-width: 999px) {
+  header { gap: 10px; padding-inline: 16px; }
+  h1 { gap: 9px; font-size: 18px; letter-spacing: 0.08em; white-space: nowrap; }
+  h1::before { width: 64px; }
+  .quality { padding-left: 0; }
+  .quality span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
-/* Music and the black hole's quality setting sit beside the tabs. Quality goes when there is nothing for it to change. */
+/* Music and the black hole's quality setting sit at the far end of the header. Quality goes when there is nothing for it to change. */
 #tour-button { margin-left: auto; }
 #music { flex: none; }
 .quality {
@@ -137,7 +125,7 @@ nav button[aria-selected="true"] { color: var(--on-accent); font-weight: 600; }
   font: 500 16px var(--display); letter-spacing: 0.1em; text-transform: uppercase;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23f5f3ef' stroke-width='1.2'/%3E%3C/svg%3E") right 15px center no-repeat;
 }
-header:has(:is(#tab-solar, #tab-pulsar, #tab-quasar, #tab-magnetar, #tab-gravastar)[aria-selected="true"]) .quality, body:has(#controls[hidden]) .quality { display: none; }
+body:has(#sim[hidden]) .quality, body:has(#controls[hidden]) .quality { display: none; }
 .more { display: none; }
 
 #sim, #solar, #pulsar, #quasar, #magnetar, #gravastar { position: fixed; inset: 0; }
@@ -359,8 +347,6 @@ output {
   border-radius: 0; color: var(--ink); font-size: 13px; text-align: center; white-space: nowrap; pointer-events: none;
   text-shadow: 0 0 8px #000, 0 0 3px #000;
 }
-@media (max-width: 999px) { #quasar { --head: 144px; } }
-@media (min-width: 561px) and (max-width: 999px) { #quasar .facts { top: 144px; } }
 @media (min-width: 900px) { #quasar.reading .scale { left: calc(var(--drawer) + 16px); top: var(--head, 88px); } }
 
 /* The explainer's pill: the poster's sphere, with its rings, floating by the title of the next question. */
@@ -396,11 +382,7 @@ output {
 
 /* The explainer opens out of the sphere and sits beside the black hole. */
 /* Where the header wraps onto a second row, the pill and the panel start below it. */
-@media (max-width: 1199px) { #sim { --head: 144px; } }
-@media (min-width: 561px) and (max-width: 699px) { #sim { --head: 204px; } }
-@media (max-width: 999px) { #pulsar, #magnetar, #gravastar { --head: 144px; } }
-@media (min-width: 561px) and (max-width: 999px) { #gravastar .facts { top: 144px; } }
-@media (min-width: 561px) and (max-width: 999px) { #magnetar .facts { top: 144px; } }
+@media (min-width: 561px) and (max-width: 659px) { #sim { --head: 136px; } }
 /* Five or six dials: two rows of three. */
 @media (min-width: 561px) and (max-width: 1599px) {
   :is(#magnetar, #gravastar) .dials { display: grid; grid-template-columns: repeat(3, minmax(0, 190px)); gap: 6px 20px; }
@@ -519,29 +501,20 @@ dt .dim { display: block; margin-top: 2px; color: var(--dim); font: 400 13px var
   .quality { padding-left: 0; }
   .quality select { padding: 0 24px 0 10px; font-size: 14px; background-position: right 10px center; }
   .quality span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  /* Six tabs stand in two rows of three. */
-  nav { grid-column: 1 / -1; width: 100%; grid-template-columns: repeat(3, 1fr); border-radius: 26px; }
-  nav button { min-height: 38px; font-size: 11px; letter-spacing: 0.02em; }
-  nav::after { top: calc(var(--y, 0) * 50% + 3px); bottom: auto; height: calc(50% - 6px); width: calc(100% / 3 - 2 * var(--gap, 12px)); }
-  nav::before { top: calc(var(--y, 0) * 50% - 1px); bottom: auto; height: calc(50% + 2px); width: calc(100% / 3); }
-  nav::after, nav::before { transition-property: translate, top; }
-  nav:has(#tab-quasar[aria-selected="true"]) { --x: 0; --y: 1; }
-  nav:has(#tab-magnetar[aria-selected="true"]) { --x: 1; --y: 1; }
-  nav:has(#tab-gravastar[aria-selected="true"]) { --x: 2; --y: 1; }
   /* The title and buttons give up some size to make room for the tour's button. */
   h1 { gap: 8px; font-size: clamp(11px, 9.2vw - 21px, 15px); letter-spacing: 0.08em; }
   #music, #tour-button { width: 44px; height: 44px; align-self: center; }
   #music::before, #tour-button::before { inset: 11px; }
   .quality { padding-left: 0; }
   h2 { font-size: 32px; }
-  :is(#pill, #pulsar-pill, #quasar-pill, #magnetar-pill, #gravastar-pill) { top: 150px; left: 6px; max-width: calc(100vw - 140px); gap: 16px; padding: 6px 12px; font-size: 13px; }
+  :is(#pill, #pulsar-pill, #quasar-pill, #magnetar-pill, #gravastar-pill) { top: 122px; left: 6px; max-width: calc(100vw - 140px); gap: 16px; padding: 6px 12px; font-size: 13px; }
   .kicker { font-size: 11px; }
-  #hand-view { top: 158px; right: 10px; width: 120px; }
+  #hand-view { top: 130px; right: 10px; width: 120px; }
   #hand-view figcaption::before { display: none; }
-  .facts { --pad: 16px; top: 158px; left: 8px; right: 8px; width: auto; max-height: 30vh; border-radius: 20px; }
+  .facts { --pad: 16px; top: 130px; left: 8px; right: 8px; width: auto; max-height: 30vh; border-radius: 20px; }
   .facts .head { padding-block: 16px 12px; }
   .facts h2 { font-size: 30px; }
-  :is(#solar, #pulsar, #quasar, #magnetar):has(.facts:not([hidden])) #hand-view { top: calc(30vh + 166px); left: 8px; }
+  :is(#solar, #pulsar, #quasar, #magnetar):has(.facts:not([hidden])) #hand-view { top: calc(30vh + 138px); left: 8px; }
   .readout { max-height: 40vh; }
   /* The dock becomes a bottom sheet: scale switch, then the buttons, then the sliders. */
   #controls, .controls {
@@ -566,8 +539,6 @@ dt .dim { display: block; margin-top: 2px; color: var(--dim); font: 400 13px var
   #magnetar-readout { flex: 1 1 100px; }
   #magnetar .controls .field { flex: 1 1 40%; }
   #magnetar .presets button { flex: 1 1 calc(50% - 10px); }
-  nav .long { display: none; }
-  nav { --gap: 2px; }
   #quasar .presets button { flex: 1 1 calc(33% - 10px); }
   #gravastar .presets button { flex: 1 1 calc(33% - 10px); }
   #gravastar-strike, #gravastar-hole, #gravastar-disk, #gravastar-pause { flex: 1 1 calc(25% - 10px); order: 1; }
@@ -580,7 +551,7 @@ dt .dim { display: block; margin-top: 2px; color: var(--dim); font: 400 13px var
   #quasar .controls .field { flex: 1 1 40%; }
   #quasar-explainer .row .field, #magnetar-explainer .row .field, #gravastar-explainer .row .field { flex: 1 1 100%; }
   #quasar-explainer .row .field input, #magnetar-explainer .row .field input, #gravastar-explainer .row .field input { width: 100%; max-width: none; }
-  .scale { top: 216px; left: 12px; }
+  .scale { top: 188px; left: 12px; }
   #quasar:has(.facts:not([hidden])) .scale { display: none; }
   /* The three journeys share a row of their own. */
   #solar-belt, #solar-outer, #solar-rogue { flex: 1 1 28%; min-width: 0; padding-inline: 4px; font-size: 12px; }
@@ -618,11 +589,6 @@ dt .dim { display: block; margin-top: 2px; color: var(--dim); font: 400 13px var
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Short phones: the two rows of tabs stand lower, so the field guide's pill stays clear of the controls. */
-@media (max-width: 560px) and (max-height: 720px) {
-  nav button { min-height: 30px; }
-  :is(#pill, #pulsar-pill, #quasar-pill, #magnetar-pill, #gravastar-pill) { top: 128px; padding-block: 2px; }
-}
 /* Low screens too narrow for the corner notes and six doors. */
 @media (max-width: 999px) and (max-height: 750px) { #intro .note.bottom { display: none; } }
 @media (min-width: 1200px) and (max-height: 750px) { #intro .portal { zoom: 0.72; } #intro .intro-arrival { gap: 18px; } }

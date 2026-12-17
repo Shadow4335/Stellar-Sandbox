@@ -183,7 +183,7 @@ export function mountIntro(root: HTMLElement, enter: (view: View) => void) {
     window.setTimeout(() => {
       cancelAnimationFrame(frame);
       root.remove();
-      document.querySelector<HTMLElement>(`#tab-${view}`)!.focus({ preventScroll: true });
+      document.querySelector<HTMLElement>("#explore")!.focus({ preventScroll: true });
     }, still ? 0 : 1100);
   };
 

@@ -63,9 +63,9 @@ export const STOPS: Record<Tour, Stop[]> = {
       text: "Music starts and stops here. Beside it, lower Quality if your machine runs warm.",
     },
     {
-      at: ["#tab-solar"],
+      at: ["#explore"],
       title: "Now go and look",
-      text: "The Solar System is next door, with a short flight of its own. The ? button replays this one.",
+      text: "Every other place is in here, the Solar System first. The ? button replays this flight.",
     },
   ],
   solar: [
@@ -109,9 +109,9 @@ export const STOPS: Record<Tour, Stop[]> = {
       text: "Stop time, return home, or steer with your hands in front of the camera.",
     },
     {
-      at: ["#tab-sim"],
+      at: ["#explore"],
       title: "The ship is yours",
-      text: "Gargantua waits on the other tab. The ? button replays this flight whenever you like.",
+      text: "Gargantua and the rest wait in here. The ? button replays this flight whenever you like.",
     },
   ],
   pulsar: [
@@ -160,7 +160,7 @@ export const STOPS: Record<Tour, Stop[]> = {
       text: "Field, age, power and light cylinder, worked out from the spin and how fast it is slowing.",
     },
     {
-      at: ["#tab-sim"],
+      at: ["#explore"],
       title: "Other worlds",
       text: "Gargantua, the Solar System, a quasar, a magnetar and a gravastar are a click away. The ? button replays this flight.",
     },
@@ -211,7 +211,7 @@ export const STOPS: Record<Tour, Stop[]> = {
       text: "Mass, brightness, feeding rate and sizes, and what the object looks like from where you are.",
     },
     {
-      at: ["#tab-sim"],
+      at: ["#explore"],
       title: "Six worlds",
       text: "Gargantua, the Solar System, a pulsar, a magnetar and a gravastar are a click away. The ? button replays this flight.",
     },
@@ -257,7 +257,7 @@ export const STOPS: Record<Tour, Stop[]> = {
       text: "Field, age and power, with the light an X-ray telescope would record, in quiet times and in a flare.",
     },
     {
-      at: ["#tab-sim"],
+      at: ["#explore"],
       title: "Six worlds",
       text: "Gargantua, the Solar System, a pulsar, a quasar and a gravastar are a click away. The ? button replays this flight.",
     },
@@ -303,7 +303,7 @@ export const STOPS: Record<Tour, Stop[]> = {
       text: "Sizes, pressure, clock rates, and whether today's telescopes or detectors could tell.",
     },
     {
-      at: ["#tab-sim"],
+      at: ["#explore"],
       title: "Six worlds",
       text: "Gargantua, the Solar System, a pulsar, a quasar and a magnetar are a click away. The ? button replays this flight.",
     },

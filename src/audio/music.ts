@@ -110,7 +110,7 @@ export function mountMusic(button: HTMLButtonElement) {
   let band: ReturnType<typeof compose> | undefined;
   let tick = 0, rest = 0;
   const view = (): View =>
-    document.querySelector("#tab-solar")!.getAttribute("aria-selected") === "true" ? "solar" : "sim";
+    document.querySelector<HTMLElement>("#solar")!.hidden ? "sim" : "solar";
   const on = () => button.getAttribute("aria-pressed") === "true";
 
   const play = () => {

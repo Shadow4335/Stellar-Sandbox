@@ -1,5 +1,5 @@
-/** The opening: from a single point through a star, a black hole, a pulsar, a quasar and a magnetar to five doors. About 35 seconds. */
-import { ACTS, dot, FLARE_AT, seeds, TINTS, type Dot } from "./scenes";
+/** The opening: from a single point through a star, a black hole, a pulsar, a quasar, a magnetar and a gravastar to six doors. About 40 seconds. */
+import { ACTS, dot, FLARE_AT, KNOCK_AT, seeds, TINTS, type Dot } from "./scenes";
 import { soundtrack } from "./sound";
 
 const LINES: [number, string][] = [
@@ -11,11 +11,12 @@ const LINES: [number, string][] = [
   [ACTS.pulsar, "Some of it would not stop spinning."],
   [ACTS.quasar, "And the hungriest outshone them all."],
   [ACTS.magnetar, "A few were wound so tight, they cracked."],
-  [ACTS.title, "All five are waiting for you."],
+  [ACTS.gravastar, "And one dark heart may be no hole at all."],
+  [ACTS.title, "All six are waiting for you."],
   [ACTS.arrive, ""],
 ];
 const COUNT = 2600;
-type View = "sim" | "solar" | "pulsar" | "quasar" | "magnetar";
+type View = "sim" | "solar" | "pulsar" | "quasar" | "magnetar" | "gravastar";
 
 export function mountIntro(root: HTMLElement, enter: (view: View) => void) {
   const behind = [...document.querySelectorAll<HTMLElement>("header, main")];
@@ -78,7 +79,7 @@ export function mountIntro(root: HTMLElement, enter: (view: View) => void) {
     context.globalCompositeOperation = "lighter";
 
     // The bang, the collapses, the quasar catching light and the magnetar cracking shake the frame and light it up.
-    const jolts: [number, number][] = [[ACTS.bang, 1], [ACTS.hole, 1], [ACTS.pulsar, 0.6], [ACTS.quasar, 0.75], [ACTS.magnetar + FLARE_AT, 0.9]];
+    const jolts: [number, number][] = [[ACTS.bang, 1], [ACTS.hole, 1], [ACTS.pulsar, 0.6], [ACTS.quasar, 0.75], [ACTS.magnetar + FLARE_AT, 0.9], [ACTS.gravastar + KNOCK_AT, 0.45]];
     const jolt = Math.max(...jolts.map(([at, strength]) => (t < at ? 0 : strength * Math.exp(-(t - at) * 3.2))));
     const shake = arrived ? 0 : jolt * 7 * px;
     const cx = w / 2 + Math.sin(t * 71) * shake, cy = h / 2 + Math.cos(t * 53) * shake;
@@ -196,7 +197,7 @@ export function mountIntro(root: HTMLElement, enter: (view: View) => void) {
   root.querySelector(".skip")!.addEventListener("click", skip);
   root.querySelectorAll<HTMLButtonElement>("[data-enter]").forEach((door) => {
     door.addEventListener("click", () => leave(door.dataset.enter as View));
-    door.addEventListener("pointerenter", () => sounds?.hover({ sim: 196, solar: 523, pulsar: 659, quasar: 784, magnetar: 880 }[door.dataset.enter as View]));
+    door.addEventListener("pointerenter", () => sounds?.hover({ sim: 196, solar: 523, pulsar: 659, quasar: 784, magnetar: 880, gravastar: 988 }[door.dataset.enter as View]));
   });
   addEventListener("keydown", onKey);
   addEventListener("resize", onResize);

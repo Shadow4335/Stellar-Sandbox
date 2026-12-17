@@ -162,7 +162,7 @@ export const STOPS: Record<Tour, Stop[]> = {
     {
       at: ["#tab-sim"],
       title: "Other worlds",
-      text: "Gargantua, the Solar System, a quasar and a magnetar are a click away. The ? button replays this flight.",
+      text: "Gargantua, the Solar System, a quasar, a magnetar and a gravastar are a click away. The ? button replays this flight.",
     },
   ],
   quasar: [
@@ -212,8 +212,8 @@ export const STOPS: Record<Tour, Stop[]> = {
     },
     {
       at: ["#tab-sim"],
-      title: "Five worlds",
-      text: "Gargantua, the Solar System, a pulsar and a magnetar are a click away. The ? button replays this flight.",
+      title: "Six worlds",
+      text: "Gargantua, the Solar System, a pulsar, a magnetar and a gravastar are a click away. The ? button replays this flight.",
     },
   ],
   magnetar: [
@@ -258,8 +258,54 @@ export const STOPS: Record<Tour, Stop[]> = {
     },
     {
       at: ["#tab-sim"],
-      title: "Five worlds",
-      text: "Gargantua, the Solar System, a pulsar and a quasar are a click away. The ? button replays this flight.",
+      title: "Six worlds",
+      text: "Gargantua, the Solar System, a pulsar, a quasar and a gravastar are a click away. The ? button replays this flight.",
+    },
+  ],
+  gravastar: [
+    {
+      title: "Welcome to a gravastar",
+      text: "An idea for what might sit where we think black holes do. Nobody has seen one. Here is a short flight round it.",
+    },
+    {
+      at: ["view"],
+      title: "No horizon",
+      text: "A thin shell round a core of empty, pushing space, with a disk of gas outside. Drag to fly round. Scroll or pinch to come close.",
+    },
+    {
+      at: ["#gravastar .presets"],
+      title: "Three masses",
+      text: "What a merger leaves, the centre of our galaxy, and the giant in M87, each shown as if it were a gravastar.",
+    },
+    {
+      at: ["#gravastar .dials"],
+      title: "Open it up",
+      text: "Set the shell's size and mass. Make it see-through to watch light cross the core, or turn up its heat.",
+    },
+    {
+      at: ["#gravastar-strike"],
+      title: "Strike it",
+      text: "Gravitational waves ring it, and a chart compares them with a black hole's. Tight shells answer with echoes.",
+    },
+    {
+      at: ["#gravastar-hole"],
+      title: "Compare",
+      text: "Swap in a black hole of the same mass and see how little changes by eye.",
+    },
+    {
+      at: ["#gravastar-pill"],
+      title: "Your field guide",
+      text: "Why anyone would propose one, what holds it up and whether it could be real, with figures to play with.",
+    },
+    {
+      at: ["#gravastar-readout", "#gravastar .pair:last-of-type"],
+      title: "The numbers",
+      text: "Sizes, pressure, clock rates, and whether today's telescopes or detectors could tell.",
+    },
+    {
+      at: ["#tab-sim"],
+      title: "Six worlds",
+      text: "Gargantua, the Solar System, a pulsar, a quasar and a magnetar are a click away. The ? button replays this flight.",
     },
   ],
 };

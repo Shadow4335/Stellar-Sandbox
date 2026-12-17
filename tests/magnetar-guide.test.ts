@@ -48,7 +48,7 @@ describe("the magnetar field guide", () => {
   });
 });
 
-describe("the magnetar in the tour and intro", () => {
+describe("the magnetar in the tour", () => {
   test("the tour points only at things on the page", () => {
     expect(STOPS.magnetar.length).toBeGreaterThan(5);
     for (const stop of STOPS.magnetar) {
@@ -56,10 +56,5 @@ describe("the magnetar in the tour and intro", () => {
         for (const [, id] of selector.matchAll(/#([\w-]+)/g)) expect(html).toContain(`id="${id}"`);
       }
     }
-  });
-
-  test("the intro has a fifth door", () => {
-    expect([...html.matchAll(/data-enter="(\w+)"/g)].map((m) => m[1])).toEqual(["sim", "solar", "pulsar", "quasar", "magnetar"]);
-    expect(html).toContain("Five destinations");
   });
 });

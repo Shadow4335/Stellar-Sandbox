@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTS, dot, FLARE_AT, HOLE, LEAN, MILKY_WAY, seeds, type Dot } from "../src/intro/scenes";
+import { ACTS, dot, FLARE_AT, HOLE, KNOCK_AT, SHELL, LEAN, MILKY_WAY, seeds, type Dot } from "../src/intro/scenes";
 
 const COUNT = 1200;
 const seed = seeds(COUNT);
@@ -47,12 +47,13 @@ describe("intro scenes", () => {
     expect(dots.filter((d) => d.y < -HOLE && Math.abs(d.x) < HOLE).length).toBeGreaterThan(COUNT * 0.05);
   });
 
-  it("tells of all five destinations in the doors' order", () => {
+  it("tells of all six destinations in the doors' order", () => {
     expect(ACTS.system).toBeLessThan(ACTS.hole);
     expect(ACTS.hole).toBeLessThan(ACTS.pulsar);
     expect(ACTS.pulsar).toBeLessThan(ACTS.quasar);
     expect(ACTS.quasar).toBeLessThan(ACTS.magnetar);
-    expect(ACTS.magnetar).toBeLessThan(ACTS.title);
+    expect(ACTS.magnetar).toBeLessThan(ACTS.gravastar);
+    expect(ACTS.gravastar).toBeLessThan(ACTS.title);
   });
 
   it("then a pulsar: a small star with two beams sweeping round it", () => {
@@ -83,9 +84,25 @@ describe("intro scenes", () => {
     const before = frame(ACTS.magnetar + FLARE_AT - 0.1);
     expect(before.filter((d) => radius(d) < 0.1).length).toBeGreaterThan(COUNT * 0.12);
     expect(before.filter((d) => radius(d) > 0.4).length).toBeGreaterThan(COUNT * 0.2);
+    expect(ACTS.magnetar + FLARE_AT + 1.2).toBeLessThan(ACTS.gravastar);
     const after = frame(ACTS.magnetar + FLARE_AT + 1.2);
     const flung = after.filter((d, i) => radius(before[i]) < 0.12 && radius(d) > 0.6);
     expect(flung.length).toBeGreaterThan(COUNT * 0.1);
+  });
+
+  it("then a gravastar: a full shell where the hole was dark, which echoes when struck", () => {
+    const before = frame(ACTS.gravastar + KNOCK_AT - 0.1);
+    // Unlike the black hole, its middle is filled.
+    expect(before.filter((d) => radius(d) < SHELL * 0.6).length).toBeGreaterThan(COUNT * 0.12);
+    expect(before.filter((d) => Math.abs(radius(d) - SHELL) < 0.03).length).toBeGreaterThan(COUNT * 0.1);
+    // A wave comes out through it, then a fainter one, and each pushes what it passes.
+    const push = (wave: number) => {
+      const at = ACTS.gravastar + KNOCK_AT + wave * 0.75 + 0.4;
+      const still = before.map((d) => radius(d));
+      return Math.max(...frame(at).map((d, i) => (still[i] < SHELL * 0.8 ? radius(d) - still[i] : 0)));
+    };
+    expect(push(0)).toBeGreaterThan(0.02);
+    expect(push(1)).toBeGreaterThan(0.01);
   });
 
   it("then gathers every particle into the title", () => {

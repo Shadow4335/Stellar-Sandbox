@@ -5,16 +5,18 @@ import { fetchMaps } from "./solar/maps";
 import { mountTour } from "./tour/tour";
 import { dress } from "./ui/dress";
 import { mountPill } from "./ui/pill";
+import { gravastarGuide } from "./ui/gravastar-guide";
 import { magnetarGuide } from "./ui/magnetar-guide";
 import { pulsarGuide } from "./ui/pulsar-guide";
 import { quasarGuide } from "./ui/quasar-guide";
+import { mountGravastar } from "./ui/gravastar";
 import { mountMagnetar } from "./ui/magnetar";
 import { mountSim, type Sim } from "./ui/sim";
 import { mountPulsar } from "./ui/pulsar";
 import { mountQuasar } from "./ui/quasar";
 import { mountSolar } from "./ui/solar";
 
-type View = "sim" | "solar" | "pulsar" | "quasar" | "magnetar";
+type View = "sim" | "solar" | "pulsar" | "quasar" | "magnetar" | "gravastar";
 
 const tabs = [...document.querySelectorAll<HTMLButtonElement>("[role=tab]")];
 // One graphics device, shared by the rendered views.
@@ -25,7 +27,7 @@ const gpu = init().catch((error) => {
 // A view is set up the first time it is wanted, so that a link to one does not build the other.
 const views: Partial<Record<View, Sim>> = {};
 const view = (name: View, device: Awaited<typeof gpu>) =>
-  (views[name] ??= { sim: mountSim, solar: mountSolar, pulsar: mountPulsar, quasar: mountQuasar, magnetar: mountMagnetar }[name](document.querySelector(`#${name}`)!, device));
+  (views[name] ??= { sim: mountSim, solar: mountSolar, pulsar: mountPulsar, quasar: mountQuasar, magnetar: mountMagnetar, gravastar: mountGravastar }[name](document.querySelector(`#${name}`)!, device));
 // The planet maps are the heaviest download here, so they start as soon as they look likely to be wanted.
 const preloadMaps = () => {
   const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
@@ -39,6 +41,7 @@ const pill = mountPill(document.querySelector("#sim")!);
 mountPill(document.querySelector("#pulsar")!, pulsarGuide);
 mountPill(document.querySelector("#quasar")!, quasarGuide);
 mountPill(document.querySelector("#magnetar")!, magnetarGuide);
+mountPill(document.querySelector("#gravastar")!, gravastarGuide);
 // After the pills, so the explainers' sliders exist.
 dress();
 mountMusic(document.querySelector("#music")!);
@@ -72,7 +75,7 @@ if (location.hash === "") {
 } else {
   intro.remove();
   if (location.hash === "#solar") preloadMaps();
-  const linked = (["solar", "pulsar", "quasar", "magnetar"] as const).find((name) => location.hash === `#${name}`);
+  const linked = (["solar", "pulsar", "quasar", "magnetar", "gravastar"] as const).find((name) => location.hash === `#${name}`);
   show(linked ?? "sim");
 }
 if (wantsExplainer) pill.open();

@@ -1,9 +1,9 @@
 # Stellar Sandbox
 
-Five places to fly around, built on [vgpu](https://vgpu.sh): a black hole, the Solar System, a pulsar, a
-quasar and a magnetar. The black hole is Gargantua from *Interstellar*. It, the pulsar, the quasar and the
-magnetar each have an explainer that opens from the floating pill. An independent project, not affiliated
-with the film.
+Six places to fly around, built on [vgpu](https://vgpu.sh): a black hole, the Solar System, a pulsar, a
+quasar, a magnetar and a gravastar. The black hole is Gargantua from *Interstellar*. It, the pulsar, the
+quasar, the magnetar and the gravastar each have an explainer that opens from the floating pill. An
+independent project, not affiliated with the film.
 
 ## Run it
 
@@ -102,6 +102,18 @@ back and sets off a giant flare, timed after the one from SGR 1806−20 in 2004 
 The real twist is patchy, X-ray scattering is not traced, the colours stand for invisible X-rays, and the
 cracks, hot rings, trapped cloud and supernova remnant are painted. A device set to reduce motion starts
 paused, with the flare dimmed.
+
+## Gravastar tab
+
+A gravastar is a proposed alternative to a black hole: a core of vacuum energy inside a thin shell, with no
+horizon. None has been observed. This is the thin-shell model of Visser and Wiltshire (2004), shown at the
+mass of a merger remnant, Sagittarius A* or M87*. Light is traced round it and, with **See-through**, across
+the core. **Shell size** and **Shell mass** set the shell, and the readout gives its pressure, whether known
+matter could bear it, whether it would stay steady and how slow the clocks inside run. **Strike it** solves
+for the gravitational waves beside those of a black hole, echoes included.
+
+Nothing spins, the shell has no thickness, only axial waves are solved, and the ripple across the picture is
+exaggerated.
 
 ## How it works
 

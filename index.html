@@ -13,9 +13,9 @@
       <div class="poster" aria-hidden="true">
         <i class="beam"></i><i class="ring"></i><i class="orbit high"></i><i class="orbit low"></i>
         <p class="note top left"><span data-date></span><br /><small data-time></small></p>
-        <p class="note top right">Stellar scapes<br /><small>Five destinations</small></p>
-        <p class="note bottom left">One dark sphere,<br />eight worlds,<br />a ticking star,<br />a blazing core,<br />a cracking one</p>
-        <p class="note bottom right">Trajectory open,<br />five ways out,<br />pick your light</p>
+        <p class="note top right">Stellar scapes<br /><small>Six destinations</small></p>
+        <p class="note bottom left">One dark sphere,<br />eight worlds,<br />a ticking star,<br />a blazing core,<br />a cracking one,<br />a sealed one</p>
+        <p class="note bottom right">Trajectory open,<br />six ways out,<br />pick your light</p>
       </div>
       <canvas aria-hidden="true"></canvas>
       <p class="intro-caption" aria-live="polite"></p>
@@ -37,6 +37,8 @@
             <span class="portal qso" aria-hidden="true"><s></s><b></b><i></i></span>Enter a Quasar</button>
           <button type="button" class="door" data-enter="magnetar">
             <span class="portal mag" aria-hidden="true"><s></s><b></b><i></i></span>Enter a Magnetar</button>
+          <button type="button" class="door" data-enter="gravastar">
+            <span class="portal grv" aria-hidden="true"><s></s><b></b><i></i></span>Enter a Gravastar</button>
         </div>
       </div>
       <button type="button" class="skip">Skip intro</button>
@@ -57,6 +59,7 @@
         <button role="tab" id="tab-pulsar" aria-controls="pulsar" aria-selected="false">Pulsar</button>
         <button role="tab" id="tab-quasar" aria-controls="quasar" aria-selected="false">Quasar</button>
         <button role="tab" id="tab-magnetar" aria-controls="magnetar" aria-selected="false">Magnetar</button>
+        <button role="tab" id="tab-gravastar" aria-controls="gravastar" aria-selected="false">Gravastar</button>
       </nav>
     </header>
 
@@ -303,6 +306,59 @@
           <button type="button" id="magnetar-reset" title="Reset view">Reset view</button>
           <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button>
           <button type="button" id="magnetar-readout" title="Numbers and light curve" aria-pressed="true">Readout</button>
+        </span>
+        <p class="caption"></p>
+      </form>
+    </main>
+    <main id="gravastar" role="tabpanel" aria-labelledby="tab-gravastar" hidden>
+      <canvas tabindex="0" aria-label="Gravastar view. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
+      <p class="message" role="alert" hidden></p>
+      <button type="button" id="gravastar-pill" class="sweep" aria-expanded="false" aria-controls="gravastar-explainer">
+        <span class="orb" aria-hidden="true"><b></b><b></b><i></i></span>
+        <span class="words">
+          <span class="kicker" aria-hidden="true">Field guide <span data-count>01</span>/<span data-total>07</span></span>
+          <span class="sr-only">Explainer:</span>
+          <span data-question></span>
+        </span>
+      </button>
+      <aside id="gravastar-explainer" aria-label="How a gravastar would work" hidden>
+        <button type="button" data-close aria-label="Close the explainer">×</button>
+        <div data-page></div>
+      </aside>
+      <aside class="facts readout" aria-label="Gravastar readout"></aside>
+      <figure id="hand-view" hidden>
+        <div><video muted playsinline></video><canvas></canvas></div>
+        <figcaption aria-live="polite"></figcaption>
+      </figure>
+      <form class="controls sweep" onsubmit="return false">
+        <button type="button" class="fold" aria-expanded="true">Hide controls</button>
+        <span class="pair presets" role="group" aria-label="Mass">
+          <button type="button" data-preset="merger" aria-pressed="false">30 Suns</button>
+          <button type="button" data-preset="sgra" aria-pressed="true">Sagittarius A*</button>
+          <button type="button" data-preset="m87" aria-pressed="false">M87*</button>
+        </span>
+        <span class="dials">
+          <label class="field">Mass <input type="range" name="mass" min="0.5" max="10" step="0.001" value="6.633" />
+            <output name="massValue"></output></label>
+          <label class="field">Shell size <input type="range" name="gap" min="-6" max="0.255" step="0.005" value="-0.52" />
+            <output name="gapValue"></output></label>
+          <label class="field">Shell mass <input type="range" name="share" min="0" max="0.9" step="0.01" value="0.2" />
+            <output name="shareValue"></output></label>
+          <label class="field">See-through <input type="range" name="clear" min="0" max="1" step="0.01" value="0.5" />
+            <output name="clearValue"></output></label>
+          <label class="field">Shell heat <input type="range" name="heat" min="3" max="4.48" step="0.005" value="3.78" />
+            <output name="heatValue"></output></label>
+        </span>
+        <span class="pair">
+          <button type="button" id="gravastar-strike" title="Strike it and listen for echoes">Strike it</button>
+          <button type="button" id="gravastar-hole" title="Show a black hole of the same mass" aria-pressed="false">Black hole</button>
+          <button type="button" id="gravastar-disk" title="Show the disk of gas round it" aria-pressed="true">Disk</button>
+          <button type="button" id="gravastar-pause">Pause</button>
+        </span>
+        <span class="pair">
+          <button type="button" id="gravastar-reset" title="Reset view">Reset view</button>
+          <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button>
+          <button type="button" id="gravastar-readout" title="Numbers and waves" aria-pressed="true">Readout</button>
         </span>
         <p class="caption"></p>
       </form>

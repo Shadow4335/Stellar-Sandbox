@@ -2,7 +2,7 @@
  * Where every particle of the intro is at any moment. Pure functions of time, so the sequence can be
  * paused or jumped. Units: the centre is 0,0 and the frame is about 1 across each way; y points down.
  */
-export const ACTS = { bang: 2.6, galaxy: 5.2, system: 9.4, collapse: 13.4, hole: 14.4, pulsar: 18, quasar: 22, magnetar: 26.4, title: 31, arrive: 35 };
+export const ACTS = { bang: 2.6, galaxy: 5.2, system: 9.4, collapse: 13.4, hole: 14.4, pulsar: 18, quasar: 22, magnetar: 26.4, gravastar: 31, title: 35.6, arrive: 39.6 };
 export const HOLE = 0.3; // radius of the black hole's shadow
 /** How fast the pulsar turns, in radians a second. */
 export const SPIN = 2.6;
@@ -12,10 +12,13 @@ export const LEAN = 0.42;
 export const MILKY_WAY = { tilt: 0.62, lean: -0.22, bar: 0.3, pitch: (12.5 * Math.PI) / 180 };
 /** How far into its act the magnetar flares, in seconds. */
 export const FLARE_AT = 2.4;
+/** The radius of the gravastar's shell, and how far into its act it is struck. */
+export const SHELL = 0.46;
+export const KNOCK_AT = 2;
 
 export interface Dot { x: number; y: number; size: number; alpha: number; tint: number }
 /** Colours the tints stand for. */
-export const TINTS = ["#f5f3ef", "#ffb072", "#e8442c", "#8fd0cb", "#ff8a4c", "#d93a2b", "#a9b8ff", "#c9a6ff", "#ff7eb6"];
+export const TINTS = ["#f5f3ef", "#ffb072", "#e8442c", "#8fd0cb", "#ff8a4c", "#d93a2b", "#a9b8ff", "#c9a6ff", "#ff7eb6", "#7ee7b8"];
 
 const TAU = Math.PI * 2;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -246,6 +249,61 @@ const magnetar: Shape = (i, a, b, c, t, out) => {
     2 + bead * 1.6, 0.65 + 0.35 * bead, bead > 0.55 ? 1 : 8);
 };
 
+/** A gravastar: a full shell round a calm core, a disk bent about it, and waves that echo out when it is struck. */
+const gravastar: Shape = (i, a, b, c, t, out) => {
+  const age = t - ACTS.gravastar;
+  const part = i % 10;
+  let x: number, y: number, size: number, alpha: number, tint: number;
+  if (part < 4) {
+    // The shell: points spread evenly over a turning sphere, crowding into a bright limb.
+    const up = 2 * a - 1, round = Math.sqrt(1 - up * up), phi = b * TAU + age * 0.5;
+    const near = round * Math.sin(phi);
+    x = SHELL * round * Math.cos(phi);
+    y = SHELL * up;
+    size = 1 + c * 1.4;
+    alpha = 0.35 + 0.45 * (1 - Math.abs(near));
+    tint = c < 0.7 ? 9 : 0;
+  } else if (part === 4) {
+    const angle = a * TAU + age * 0.3;
+    x = SHELL * (1 + c * 0.02) * Math.cos(angle);
+    y = SHELL * (1 + c * 0.02) * Math.sin(angle);
+    size = 1.3;
+    alpha = 0.9;
+    tint = 0;
+  } else if (part < 7) {
+    // The core: not a dark hole but space with an energy of its own, breathing gently outwards.
+    const r = Math.sqrt(b) * SHELL * 0.85 * (1 + 0.04 * Math.sin(age * 3 + c * TAU)), angle = a * TAU - age * 0.2;
+    x = r * Math.cos(angle);
+    y = r * Math.sin(angle);
+    size = 0.9 + c;
+    alpha = 0.25 + 0.35 * c;
+    tint = 3;
+  } else {
+    // The disk outside, bent over the top and under as round a black hole.
+    const r = SHELL * 1.4 + Math.pow(b, 1.6) * 0.62, angle = a * TAU + (age * 0.55) / Math.pow(r, 1.5);
+    x = r * Math.cos(angle);
+    y = r * Math.sin(angle) * 0.1;
+    const bend = SHELL * (1.12 + (r - SHELL * 1.4) * 0.45);
+    if (Math.sin(angle) < 0 && Math.abs(x) < bend) {
+      const lift = Math.sqrt(bend * bend - x * x);
+      y = i % 4 === 1 ? Math.max(y, lift * 0.94) : Math.min(y, -lift);
+    }
+    const heat = (r - SHELL * 1.4) / 0.62;
+    size = 1 + c * 1.6;
+    alpha = (0.4 + 0.5 * c) * (1 - heat * 0.5);
+    tint = heat < 0.18 ? 0 : heat < 0.5 ? 1 : 2;
+  }
+  // Struck: a wave comes out from the middle, then fainter echoes of it, pushing what they pass.
+  const r = Math.hypot(x, y);
+  let push = 0;
+  for (let k = 0; k < 3; k++) {
+    const since = age - KNOCK_AT - k * 0.75;
+    if (since > 0) push += 0.09 * 0.65 ** k * clamp(since * 5) * Math.exp(-(((r - since * 0.9) / 0.11) ** 2));
+  }
+  const grow = r > 1e-6 ? 1 + push / r : 1;
+  set(out, x * grow, y * grow, size * (1 + push * 8), Math.min(1, alpha + push * 4), tint);
+};
+
 const letters: Shape = (i, a, b, c, t, out, title) => {
   const [x, y] = title[i % title.length];
   set(out, x + (a - 0.5) * 0.012 + Math.sin(t * 3 + b * TAU) * 0.003, y + (b - 0.5) * 0.012, 1.1 + c, 0.5 + 0.5 * c, c < 0.6 ? 0 : 1);
@@ -268,6 +326,7 @@ const STORY: [number, number, Shape][] = [
   [ACTS.pulsar, 1.4, pulsar],
   [ACTS.quasar, 1.6, quasar],
   [ACTS.magnetar, 1.5, magnetar],
+  [ACTS.gravastar, 1.4, gravastar],
   [ACTS.title, 1.9, letters],
   [ACTS.arrive, 2.2, sky],
 ];

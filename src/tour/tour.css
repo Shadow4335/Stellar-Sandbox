@@ -3,6 +3,7 @@
 .tour.solar { --accent: var(--ice); }
 .tour.quasar { --accent: #c9a6ff; }
 .tour.magnetar { --accent: #ff7eb6; }
+.tour.gravastar { --accent: #7ee7b8; }
 @keyframes tour-in { from { opacity: 0; } }
 
 .tour-lens {

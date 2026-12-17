@@ -1,5 +1,5 @@
 import { space } from "../audio/music";
-import { ACTS, FLARE_AT, SPIN } from "./scenes";
+import { ACTS, FLARE_AT, KNOCK_AT, SPIN } from "./scenes";
 
 /** The intro's sound effects, synthesised and laid out along the same clock as the pictures. */
 export function soundtrack(ctx: BaseAudioContext) {
@@ -105,6 +105,13 @@ export function soundtrack(ctx: BaseAudioContext) {
   boom(story, t0 + crack, 0.6);
   rush(story, t0 + crack, 8000, 600, 0.2, 0.02, 1.2);
   for (let i = 1; i <= 4; i++) tone(story, t0 + crack + i * 0.45, 330, 0.11 / i, 0.05, 0.35, "triangle", 220);
+  // The gravastar: a calm hollow chord, then the knock and two echoes, each fainter.
+  for (const hz of [73.4, 110, 146.8]) tone(story, t0 + ACTS.gravastar, hz, 0.07, 1.2, 4.4);
+  for (let k = 0; k < 3; k++) {
+    const at = t0 + ACTS.gravastar + KNOCK_AT + k * 0.75;
+    bell(story, at, 494, 0.16 * 0.55 ** k);
+    tone(story, at, 147, 0.14 * 0.55 ** k, 0.01, 0.6, "triangle", 110);
+  }
   // The name: a shower of sparks.
   for (let i = 0; i < 22; i++) bell(story, t0 + ACTS.title + i * 0.09, 1047 * 2 ** ([0, 4, 7, 11, 14][i % 5] / 12), 0.035);
   for (const hz of [98, 147, 196, 247]) tone(story, t0 + ACTS.title, hz, 0.08, 2, 4.6, "triangle");

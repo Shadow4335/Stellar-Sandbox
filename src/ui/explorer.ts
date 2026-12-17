@@ -16,27 +16,59 @@ export function mountExplorer(show: (view: string) => void) {
     button.querySelector("[data-here]")!.textContent = current().querySelector(".card-name")!.textContent;
   }
 
+  const leaving = () => drawer.classList.contains("leaving");
+
+  // Not every browser goes on drawing a dialog once it is shut, so this one stays open until it has slid away.
+  function shut() {
+    if (!drawer.open || leaving()) return;
+    drawer.classList.add("leaving");
+    button.setAttribute("aria-expanded", "false");
+    Promise.all(drawer.getAnimations().map((motion) => motion.finished)).then(
+      () => leaving() && drawer.close(),
+      () => {}, // Turned back before it was gone.
+    );
+  }
+
   button.addEventListener("click", () => {
+    if (drawer.open) {
+      drawer.classList.remove("leaving");
+      button.setAttribute("aria-expanded", "true");
+      return;
+    }
+    drawer.classList.remove("leaving");
     drawer.showModal();
     button.setAttribute("aria-expanded", "true");
     current().focus({ preventScroll: true });
     current().scrollIntoView({ block: "center", behavior: "instant" });
   });
+  // A browser may still shut it on its own.
   drawer.addEventListener("close", () => button.setAttribute("aria-expanded", "false"));
+  drawer.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    shut();
+  });
   // The panel fills the dialog's box, so a click on the dialog itself landed on the shade beside it.
   drawer.addEventListener("click", (e) => {
-    if (e.target === drawer) drawer.close();
+    // While it leaves it still covers the page, so a press meant for its button arrives here.
+    const at = button.getBoundingClientRect();
+    if (leaving() && e.clientX >= at.left && e.clientX <= at.right && e.clientY >= at.top && e.clientY <= at.bottom) button.click();
+    else if (e.target === drawer) shut();
   });
-  drawer.querySelector("[data-shut]")!.addEventListener("click", () => drawer.close());
+  drawer.querySelector("[data-shut]")!.addEventListener("click", shut);
   for (const card of cards) {
     card.addEventListener("click", () => {
-      drawer.close();
+      shut();
       show(card.dataset.go!);
     });
   }
   drawer.addEventListener("keydown", (e) => {
     // Keys pressed in here are not for the view behind: Escape must not also shut its field guide.
     e.stopPropagation();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      shut();
+      return;
+    }
     const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     const at = cards.indexOf(document.activeElement as HTMLButtonElement);
     if (!step || at < 0) return;

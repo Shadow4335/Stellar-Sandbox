@@ -19,7 +19,7 @@
 
 /* The drawer glides out from the left with a curved front that swells and settles, and draws back the same way.
    Only movement and fading are animated, which the browser can do without repainting, so nothing may blur,
-   clip or recolour on the way. Each state's transition is the one used to reach it. */
+   clip or recolour on the way. Each state's transition is the one used to reach it. While leaving, the dialog is still open and only loses its open look. */
 #explorer {
   --arrive: cubic-bezier(0.32, 0.72, 0, 1); --leave: cubic-bezier(0.5, 0, 0.15, 1);
   position: fixed; inset: 0 auto 0 0; width: min(360px, calc(100vw - 48px)); height: 100%; max-height: none; max-width: none;
@@ -27,13 +27,13 @@
   background: var(--deep); color: var(--ink); overflow: visible;
   /* Far enough that the curved front is off the screen too. */
   translate: calc(-100% - 90px) 0;
-  transition: translate 0.55s var(--leave), display 0.55s allow-discrete, overlay 0.55s allow-discrete;
+  transition: translate 0.55s var(--leave);
 }
-#explorer[open] {
+#explorer[open]:not(.leaving) {
   translate: 0 0;
-  transition: translate 0.75s var(--arrive), display 0.75s allow-discrete, overlay 0.75s allow-discrete;
+  transition: translate 0.75s var(--arrive);
 }
-@starting-style { #explorer[open] { translate: calc(-100% - 90px) 0; } }
+@starting-style { #explorer[open]:not(.leaving) { translate: calc(-100% - 90px) 0; } }
 
 /* The front: half an ellipse beyond the edge, flat once the drawer is at rest. */
 #explorer::after {
@@ -41,32 +41,32 @@
   border-right: 1px solid var(--line-2); border-radius: 50%; background: var(--deep); pointer-events: none;
   scale: 1 1; transition: scale 0.55s var(--leave);
 }
-#explorer[open]::after { scale: 0 1; transition: scale 0.9s var(--arrive); }
-@starting-style { #explorer[open]::after { scale: 1 1; } }
+#explorer[open]:not(.leaving)::after { scale: 0 1; transition: scale 0.9s var(--arrive); }
+@starting-style { #explorer[open]:not(.leaving)::after { scale: 1 1; } }
 
 #explorer::backdrop {
   background: #0a0d1273; opacity: 0;
-  transition: opacity 0.55s var(--leave), display 0.55s allow-discrete, overlay 0.55s allow-discrete;
+  transition: opacity 0.55s var(--leave);
 }
-#explorer[open]::backdrop {
+#explorer[open]:not(.leaving)::backdrop {
   opacity: 1;
-  transition: opacity 0.6s ease-out, display 0.6s allow-discrete, overlay 0.6s allow-discrete;
+  transition: opacity 0.6s ease-out;
 }
-@starting-style { #explorer[open]::backdrop { opacity: 0; } }
+@starting-style { #explorer[open]:not(.leaving)::backdrop { opacity: 0; } }
 /* The shade is not covered by the page's own rule for reduced motion. */
-@media (prefers-reduced-motion: reduce) { #explorer::backdrop, #explorer[open]::backdrop { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #explorer::backdrop, #explorer[open]:not(.leaving)::backdrop { transition: none; } }
 
 /* The heading and cards trail the drawer in, one after another, and fall back together as it leaves. */
 #explorer :is(.explorer-head, .card) {
   opacity: 0; transform: translateX(-40px);
   transition: transform 0.5s var(--leave), opacity 0.4s ease-in, translate 0.3s var(--ease), border-color 0.3s;
 }
-#explorer[open] :is(.explorer-head, .card) {
+#explorer[open]:not(.leaving) :is(.explorer-head, .card) {
   opacity: 1; transform: none;
   transition: transform 0.7s var(--arrive) var(--wait, 60ms), opacity 0.45s ease-out var(--wait, 60ms),
     translate 0.3s var(--ease), border-color 0.3s;
 }
-@starting-style { #explorer[open] :is(.explorer-head, .card) { opacity: 0; transform: translateX(-40px); } }
+@starting-style { #explorer[open]:not(.leaving) :is(.explorer-head, .card) { opacity: 0; transform: translateX(-40px); } }
 #explorer li:nth-child(1) { --wait: 100ms; }
 #explorer li:nth-child(2) { --wait: 135ms; }
 #explorer li:nth-child(3) { --wait: 170ms; }

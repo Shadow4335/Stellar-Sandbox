@@ -2,7 +2,7 @@
  * Where every particle of the intro is at any moment. Pure functions of time, so the sequence can be
  * paused or jumped. Units: the centre is 0,0 and the frame is about 1 across each way; y points down.
  */
-export const ACTS = { bang: 2.6, galaxy: 5.2, system: 9.4, collapse: 13.4, hole: 14.4, pulsar: 18, quasar: 22, magnetar: 26.4, gravastar: 31, title: 35.6, arrive: 39.6 };
+export const ACTS = { bang: 2.6, galaxy: 5.2, system: 9.4, collapse: 13.4, hole: 14.4, pulsar: 18, quasar: 22, magnetar: 26.4, gravastar: 31, pillars: 35.6, title: 40.4, arrive: 44.4 };
 export const HOLE = 0.3; // radius of the black hole's shadow
 /** How fast the pulsar turns, in radians a second. */
 export const SPIN = 2.6;
@@ -15,10 +15,18 @@ export const FLARE_AT = 2.4;
 /** The radius of the gravastar's shell, and how far into its act it is struck. */
 export const SHELL = 0.46;
 export const KNOCK_AT = 2;
+/** The three pillars: where each stands, where its head is and how thick it is at the foot. */
+export const TOWERS: { foot: number; tip: [number, number]; wide: number }[] = [
+  { foot: -0.36, tip: [-0.24, -0.82], wide: 0.2 },
+  { foot: 0.1, tip: [0.2, -0.45], wide: 0.17 },
+  { foot: 0.46, tip: [0.56, -0.14], wide: 0.13 },
+];
+/** How far into the pillars' act stars light at their tips. */
+export const STAR_AT = 2;
 
 export interface Dot { x: number; y: number; size: number; alpha: number; tint: number }
 /** Colours the tints stand for. */
-export const TINTS = ["#f5f3ef", "#ffb072", "#e8442c", "#8fd0cb", "#ff8a4c", "#d93a2b", "#a9b8ff", "#c9a6ff", "#ff7eb6", "#7ee7b8"];
+export const TINTS = ["#f5f3ef", "#ffb072", "#e8442c", "#8fd0cb", "#ff8a4c", "#d93a2b", "#a9b8ff", "#c9a6ff", "#ff7eb6", "#7ee7b8", "#ffd27a"];
 
 const TAU = Math.PI * 2;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -304,6 +312,50 @@ const gravastar: Shape = (i, a, b, c, t, out) => {
   set(out, x * grow, y * grow, size * (1 + push * 8), Math.min(1, alpha + push * 4), tint);
 };
 
+/** The Pillars of Creation: towers of gas lit from above and boiling off, with stars lighting at their tips. */
+const pillars: Shape = (i, a, b, c, t, out) => {
+  const age = t - ACTS.pillars;
+  const part = i % 12;
+  const FLOOR = 0.6;
+  if (part === 0) {
+    // Gathered at a tip, dim until it catches light.
+    const [x, y] = TOWERS[Math.floor(a * 3)].tip;
+    const r = b * 0.09, angle = ((a * 3) % 1) * TAU;
+    const lit = ease(clamp((age - STAR_AT - c * 0.5) / 0.4));
+    set(out, x + r * Math.cos(angle), y + r * Math.sin(angle), 1.4 + lit * (c > 0.65 ? 3.2 : 0.6), 0.4 + 0.6 * lit, lit < 0.5 ? 4 : c > 0.65 ? 0 : 10);
+    return;
+  }
+  if (part < 3) {
+    // Gas boiling off the lit heads, fading as it rises.
+    const { tip, wide } = TOWERS[Math.floor(a * 3)];
+    const rise = (b + age * 0.25) % 1;
+    set(out, tip[0] + (((a * 3) % 1) - 0.5) * wide * (1 + rise), tip[1] - 0.02 - rise * 0.14, 0.8 + c, 0.5 * Math.sin(rise * Math.PI), 6);
+    return;
+  }
+  if (part < 5) {
+    // The cloud they rise from.
+    const x = -0.66 + a * 1.34;
+    const top = FLOOR - 0.08 - 0.05 * Math.sin(x * 9) - 0.04 * Math.sin(x * 23);
+    set(out, x, top + b * b * 0.16, 1.2 + c * 1.8, (0.7 - 0.45 * b) * (0.6 + 0.4 * c), b < 0.08 ? 10 : c < 0.6 ? 4 : 5);
+    return;
+  }
+  const which = a < 0.46 ? 0 : a < 0.8 ? 1 : 2;
+  const from = [0, 0.46, 0.8][which], to = [0.46, 0.8, 1][which];
+  // Across the tower, -1 to 1, and up it, 0 to 1.
+  const across = ((a - from) / (to - from)) * 2 - 1, up = b;
+  const { foot, tip, wide } = TOWERS[which];
+  const lumps = 1 + 0.2 * Math.sin(up * 19 + which * 2) + 0.12 * Math.sin(up * 41 + across);
+  const head = 0.3 * Math.exp(-(((up - 0.93) / 0.06) ** 2));
+  const half = wide * (1 - 0.6 * up + head + 0.7 * (1 - up) ** 4) * lumps;
+  const hook = which === 0 ? 0.11 : 0;
+  const x = foot + (tip[0] - foot - hook) * up + hook * up ** 6 + Math.sin(up * 7 + which) * 0.025 * (1 - up) + across * half;
+  const y = FLOOR + (tip[1] - FLOOR) * up + Math.sin(across * 3 + which) * 0.012;
+  // The edges facing the light, above and to the left, glow; the insides are dark dust.
+  const rim = across < -0.72 || up > 0.95 ? 1 : across > 0.82 ? 0.55 : 0;
+  set(out, x + 0.004 * Math.sin(t * 2 + c * TAU), y, 1.2 + c * 1.6 + rim * 0.2, rim ? 0.55 + 0.45 * rim * c : 0.3 + 0.35 * c,
+    rim === 1 ? (c < 0.75 ? 10 : 0) : rim ? 6 : c < 0.45 ? 5 : c < 0.85 ? 4 : 1);
+};
+
 const letters: Shape = (i, a, b, c, t, out, title) => {
   const [x, y] = title[i % title.length];
   set(out, x + (a - 0.5) * 0.012 + Math.sin(t * 3 + b * TAU) * 0.003, y + (b - 0.5) * 0.012, 1.1 + c, 0.5 + 0.5 * c, c < 0.6 ? 0 : 1);
@@ -327,6 +379,7 @@ const STORY: [number, number, Shape][] = [
   [ACTS.quasar, 1.6, quasar],
   [ACTS.magnetar, 1.5, magnetar],
   [ACTS.gravastar, 1.4, gravastar],
+  [ACTS.pillars, 1.5, pillars],
   [ACTS.title, 1.9, letters],
   [ACTS.arrive, 2.2, sky],
 ];

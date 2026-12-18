@@ -1,5 +1,5 @@
 import { space } from "../audio/music";
-import { ACTS, FLARE_AT, KNOCK_AT, SPIN } from "./scenes";
+import { ACTS, FLARE_AT, KNOCK_AT, SPIN, STAR_AT } from "./scenes";
 
 /** The intro's sound effects, synthesised and laid out along the same clock as the pictures. */
 export function soundtrack(ctx: BaseAudioContext) {
@@ -112,6 +112,10 @@ export function soundtrack(ctx: BaseAudioContext) {
     bell(story, at, 494, 0.16 * 0.55 ** k);
     tone(story, at, 147, 0.14 * 0.55 ** k, 0.01, 0.6, "triangle", 110);
   }
+  // The pillars: a slow wind through the dust under a warm chord, then a bell for each star that lights.
+  rush(story, t0 + ACTS.pillars, 180, 900, 0.1, 2, 4);
+  for (const hz of [87.3, 130.8, 174.6, 220]) tone(story, t0 + ACTS.pillars, hz, 0.065, 1.6, 4.6, "triangle");
+  [1047, 1319, 1568].forEach((hz, i) => bell(story, t0 + ACTS.pillars + STAR_AT + i * 0.28, hz, 0.11));
   // The name: a shower of sparks.
   for (let i = 0; i < 22; i++) bell(story, t0 + ACTS.title + i * 0.09, 1047 * 2 ** ([0, 4, 7, 11, 14][i % 5] / 12), 0.035);
   for (const hz of [98, 147, 196, 247]) tone(story, t0 + ACTS.title, hz, 0.08, 2, 4.6, "triangle");

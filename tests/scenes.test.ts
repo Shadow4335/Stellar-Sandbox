@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTS, dot, FLARE_AT, HOLE, KNOCK_AT, SHELL, LEAN, MILKY_WAY, seeds, type Dot } from "../src/intro/scenes";
+import { ACTS, dot, FLARE_AT, HOLE, KNOCK_AT, SHELL, LEAN, MILKY_WAY, seeds, STAR_AT, TOWERS, type Dot } from "../src/intro/scenes";
 
 const COUNT = 1200;
 const seed = seeds(COUNT);
@@ -47,13 +47,14 @@ describe("intro scenes", () => {
     expect(dots.filter((d) => d.y < -HOLE && Math.abs(d.x) < HOLE).length).toBeGreaterThan(COUNT * 0.05);
   });
 
-  it("tells of all six destinations in the doors' order", () => {
+  it("tells of all seven destinations in the doors' order", () => {
     expect(ACTS.system).toBeLessThan(ACTS.hole);
     expect(ACTS.hole).toBeLessThan(ACTS.pulsar);
     expect(ACTS.pulsar).toBeLessThan(ACTS.quasar);
     expect(ACTS.quasar).toBeLessThan(ACTS.magnetar);
     expect(ACTS.magnetar).toBeLessThan(ACTS.gravastar);
-    expect(ACTS.gravastar).toBeLessThan(ACTS.title);
+    expect(ACTS.gravastar).toBeLessThan(ACTS.pillars);
+    expect(ACTS.pillars).toBeLessThan(ACTS.title);
   });
 
   it("then a pulsar: a small star with two beams sweeping round it", () => {
@@ -103,6 +104,26 @@ describe("intro scenes", () => {
     };
     expect(push(0)).toBeGreaterThan(0.02);
     expect(push(1)).toBeGreaterThan(0.01);
+  });
+
+  it("then the pillars: three towers of gas, the tallest on the left", () => {
+    const dots = frame(ACTS.pillars + STAR_AT - 0.1);
+    // Across the middle height there is gas at each tower and dark sky between them.
+    const band = dots.filter((d) => d.y > -0.08 && d.y < 0.04);
+    const between = (from: number, to: number) => band.filter((d) => d.x > from && d.x < to).length;
+    for (const [from, to] of [[-0.44, -0.16], [0.07, 0.27], [0.49, 0.62]]) expect(between(from, to)).toBeGreaterThan(8);
+    expect(between(-0.1, 0.01)).toBeLessThan(4);
+    expect(between(0.34, 0.43)).toBeLessThan(4);
+    const [left, middle, right] = TOWERS.map((tower) => tower.tip[1]);
+    expect(left).toBeLessThan(middle);
+    expect(middle).toBeLessThan(right);
+  });
+
+  it("where stars light at the tips of the towers", () => {
+    const born = (t: number) => frame(t).filter((d) => d.tint === 0 && d.size > 3
+      && TOWERS.some(({ tip }) => Math.hypot(d.x - tip[0], d.y - tip[1]) < 0.12));
+    expect(born(ACTS.pillars + STAR_AT - 0.1)).toHaveLength(0);
+    expect(born(ACTS.pillars + STAR_AT + 1).length).toBeGreaterThan(COUNT * 0.02);
   });
 
   it("then gathers every particle into the title", () => {

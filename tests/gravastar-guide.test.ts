@@ -51,10 +51,10 @@ describe("the gravastar field guide", () => {
 });
 
 describe("the gravastar in the tour and intro", () => {
-  test("the intro has a sixth door", () => {
-    expect([...html.matchAll(/data-enter="(\w+)"/g)].map((m) => m[1])).toEqual(["sim", "solar", "pulsar", "quasar", "magnetar", "gravastar"]);
-    expect(html).toContain("Six destinations");
-    expect(html).not.toMatch(/five (destinations|ways)/i);
+  test("the intro has a door for every view", () => {
+    expect([...html.matchAll(/data-enter="(\w+)"/g)].map((m) => m[1])).toEqual(["sim", "solar", "pulsar", "quasar", "magnetar", "gravastar", "pillars"]);
+    expect(html).toContain("Seven destinations");
+    expect(html).not.toMatch(/six (destinations|ways)/i);
   });
 
   test("the tour points only at things on the page", () => {

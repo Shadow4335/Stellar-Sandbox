@@ -16,6 +16,7 @@
 :is(#explore[data-view="quasar"], [data-go="quasar"]) { --accent: #c9a6ff; }
 :is(#explore[data-view="magnetar"], [data-go="magnetar"]) { --accent: #ff7eb6; }
 :is(#explore[data-view="gravastar"], [data-go="gravastar"]) { --accent: #7ee7b8; }
+:is(#explore[data-view="pillars"], [data-go="pillars"]) { --accent: #ffd27a; }
 
 /* The drawer glides out from the left with a curved front that swells and settles, and draws back the same way.
    Only movement and fading are animated, which the browser can do without repainting, so nothing may blur,
@@ -74,6 +75,7 @@
 #explorer li:nth-child(5) { --wait: 240ms; }
 #explorer li:nth-child(6) { --wait: 275ms; }
 #explorer li:nth-child(n + 7) { --wait: 310ms; }
+#explorer .card[data-go="pillars"] .card-name { font-size: 17px; }
 
 .explorer-panel { display: flex; flex-direction: column; height: 100%; }
 .explorer-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 16px 10px 24px; }

@@ -162,7 +162,7 @@ export const STOPS: Record<Tour, Stop[]> = {
     {
       at: ["#explore"],
       title: "Other worlds",
-      text: "Gargantua, the Solar System, a quasar, a magnetar and a gravastar are a click away. The ? button replays this flight.",
+      text: "Gargantua, the Solar System, a quasar, a magnetar, a gravastar and the Pillars of Creation are a click away. The ? button replays this flight.",
     },
   ],
   quasar: [
@@ -212,8 +212,8 @@ export const STOPS: Record<Tour, Stop[]> = {
     },
     {
       at: ["#explore"],
-      title: "Six worlds",
-      text: "Gargantua, the Solar System, a pulsar, a magnetar and a gravastar are a click away. The ? button replays this flight.",
+      title: "Seven worlds",
+      text: "Gargantua, the Solar System, a pulsar, a magnetar, a gravastar and the Pillars of Creation are a click away. The ? button replays this flight.",
     },
   ],
   magnetar: [
@@ -258,8 +258,8 @@ export const STOPS: Record<Tour, Stop[]> = {
     },
     {
       at: ["#explore"],
-      title: "Six worlds",
-      text: "Gargantua, the Solar System, a pulsar, a quasar and a gravastar are a click away. The ? button replays this flight.",
+      title: "Seven worlds",
+      text: "Gargantua, the Solar System, a pulsar, a quasar, a gravastar and the Pillars of Creation are a click away. The ? button replays this flight.",
     },
   ],
   gravastar: [
@@ -304,8 +304,29 @@ export const STOPS: Record<Tour, Stop[]> = {
     },
     {
       at: ["#explore"],
-      title: "Six worlds",
-      text: "Gargantua, the Solar System, a pulsar, a quasar and a magnetar are a click away. The ? button replays this flight.",
+      title: "Seven worlds",
+      text: "Gargantua, the Solar System, a pulsar, a quasar, a magnetar and the Pillars of Creation are a click away. The ? button replays this flight.",
+    },
+  ],
+  pillars: [
+    {
+      title: "Welcome to the Pillars of Creation",
+      text: "Towers of gas in the Eagle Nebula where stars are being born. Here is a short flight round them.",
+    },
+    {
+      at: ["view"],
+      title: "Fly round them",
+      text: "Drag to turn. Scroll or pinch to come close. Straight ahead is the view the Webb telescope had.",
+    },
+    {
+      at: ["#pillars-readout", "#pillars .pair"],
+      title: "What is real",
+      text: "The shape is NASA's model and the colour is Webb's. This panel says which parts had to be invented.",
+    },
+    {
+      at: ["#explore"],
+      title: "Seven worlds",
+      text: "Six more places are a click away. The ? button replays this flight.",
     },
   ],
 };

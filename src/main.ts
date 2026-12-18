@@ -12,12 +12,13 @@ import { quasarGuide } from "./ui/quasar-guide";
 import { mountGravastar } from "./ui/gravastar";
 import { mountMagnetar } from "./ui/magnetar";
 import { mountSim, type Sim } from "./ui/sim";
+import { mountPillars } from "./ui/pillars";
 import { mountPulsar } from "./ui/pulsar";
 import { mountQuasar } from "./ui/quasar";
 import { mountSolar } from "./ui/solar";
 import { mountExplorer } from "./ui/explorer";
 
-type View = "sim" | "solar" | "pulsar" | "quasar" | "magnetar" | "gravastar";
+type View = "sim" | "solar" | "pulsar" | "quasar" | "magnetar" | "gravastar" | "pillars";
 
 // One graphics device, shared by the rendered views.
 const gpu = init().catch((error) => {
@@ -27,7 +28,7 @@ const gpu = init().catch((error) => {
 // A view is set up the first time it is wanted, so that a link to one does not build the other.
 const views: Partial<Record<View, Sim>> = {};
 const view = (name: View, device: Awaited<typeof gpu>) =>
-  (views[name] ??= { sim: mountSim, solar: mountSolar, pulsar: mountPulsar, quasar: mountQuasar, magnetar: mountMagnetar, gravastar: mountGravastar }[name](document.querySelector(`#${name}`)!, device));
+  (views[name] ??= { sim: mountSim, solar: mountSolar, pulsar: mountPulsar, quasar: mountQuasar, magnetar: mountMagnetar, gravastar: mountGravastar, pillars: mountPillars }[name](document.querySelector(`#${name}`)!, device));
 // The planet maps are the heaviest download here, so they start as soon as they look likely to be wanted.
 const preloadMaps = () => {
   const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
@@ -72,7 +73,7 @@ if (location.hash === "") {
 } else {
   intro.remove();
   if (location.hash === "#solar") preloadMaps();
-  const linked = (["solar", "pulsar", "quasar", "magnetar", "gravastar"] as const).find((name) => location.hash === `#${name}`);
+  const linked = (["solar", "pulsar", "quasar", "magnetar", "gravastar", "pillars"] as const).find((name) => location.hash === `#${name}`);
   show(linked ?? "sim");
 }
 if (wantsExplainer) pill.open();

@@ -104,6 +104,7 @@
 #intro.arrived .door + .door + .door + .door { animation-delay: 0.9s; }
 #intro.arrived .door + .door + .door + .door + .door { animation-delay: 1.05s; }
 #intro.arrived .door + .door + .door + .door + .door + .door { animation-delay: 1.2s; }
+#intro.arrived .door + .door + .door + .door + .door + .door + .door { animation-delay: 1.35s; }
 @keyframes intro-title { from { opacity: 0; filter: blur(8px); } }
 
 /* A door is a sphere in its orbit, with its name under a rule. */
@@ -118,6 +119,7 @@
 #intro .door[data-enter="quasar"] { --glow: #c9a6ff; }
 #intro .door[data-enter="magnetar"] { --glow: #ff7eb6; }
 #intro .door[data-enter="gravastar"] { --glow: #7ee7b8; }
+#intro .door[data-enter="pillars"] { --glow: #ffd27a; }
 #intro .door:hover, #intro .door:focus-visible { translate: 0 -6px; box-shadow: none; color: var(--glow); }
 .portal { position: relative; display: block; width: 140px; height: 140px; border-radius: 50%; transition: scale 0.5s var(--ease); }
 .door:hover .portal, .door:focus-visible .portal { scale: 1.08; }
@@ -203,6 +205,13 @@
 .grv b { inset: 38px; border: 1px solid #7ee7b8cc; animation: echo 2.8s ease-out infinite; }
 .door:hover .grv b { animation-duration: 1.4s; }
 @keyframes echo { from { opacity: 0.9; } to { opacity: 0; scale: 1.7; } }
+
+/* The Pillars: three towers of gold against blue, their heads rimmed with light. */
+.pil b { inset: 26px; background: radial-gradient(circle at 50% 20%, #3b5ea8, #101b3a 70%); box-shadow: 0 0 24px 6px #ffd27a55; }
+.pil i {
+  inset: 26px; background: linear-gradient(#fff0c2, #ffb048 35%, #8a3f1c 80%, #3a1a10);
+  clip-path: polygon(8% 100%, 14% 62%, 22% 44%, 20% 24%, 30% 12%, 42% 17%, 34% 24%, 34% 42%, 44% 58%, 50% 56%, 55% 38%, 66% 22%, 70% 30%, 64% 46%, 66% 60%, 74% 54%, 80% 46%, 84% 52%, 77% 66%, 82% 100%);
+}
 
 #intro .skip { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; border-color: var(--line); color: var(--ink-2); font-size: 13px; }
 

@@ -1,4 +1,4 @@
-/** The opening: from a single point through a star, a black hole, a pulsar, a quasar, a magnetar and a gravastar to six doors. About 40 seconds. */
+/** The opening: from a single point through a star, a black hole, a pulsar, a quasar, a magnetar and a gravastar to seven doors. About 40 seconds. */
 import { ACTS, dot, FLARE_AT, KNOCK_AT, seeds, TINTS, type Dot } from "./scenes";
 import { soundtrack } from "./sound";
 
@@ -12,11 +12,11 @@ const LINES: [number, string][] = [
   [ACTS.quasar, "And the hungriest outshone them all."],
   [ACTS.magnetar, "A few were wound so tight, they cracked."],
   [ACTS.gravastar, "And one dark heart may be no hole at all."],
-  [ACTS.title, "All six are waiting for you."],
+  [ACTS.title, "All seven are waiting for you."],
   [ACTS.arrive, ""],
 ];
 const COUNT = 2600;
-type View = "sim" | "solar" | "pulsar" | "quasar" | "magnetar" | "gravastar";
+type View = "sim" | "solar" | "pulsar" | "quasar" | "magnetar" | "gravastar" | "pillars";
 
 export function mountIntro(root: HTMLElement, enter: (view: View) => void) {
   const behind = [...document.querySelectorAll<HTMLElement>("header, main")];
@@ -197,7 +197,7 @@ export function mountIntro(root: HTMLElement, enter: (view: View) => void) {
   root.querySelector(".skip")!.addEventListener("click", skip);
   root.querySelectorAll<HTMLButtonElement>("[data-enter]").forEach((door) => {
     door.addEventListener("click", () => leave(door.dataset.enter as View));
-    door.addEventListener("pointerenter", () => sounds?.hover({ sim: 196, solar: 523, pulsar: 659, quasar: 784, magnetar: 880, gravastar: 988 }[door.dataset.enter as View]));
+    door.addEventListener("pointerenter", () => sounds?.hover({ sim: 196, solar: 523, pulsar: 659, quasar: 784, magnetar: 880, gravastar: 988, pillars: 1047 }[door.dataset.enter as View]));
   });
   addEventListener("keydown", onKey);
   addEventListener("resize", onResize);

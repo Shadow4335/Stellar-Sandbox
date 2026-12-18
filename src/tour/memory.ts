@@ -1,7 +1,7 @@
 /** Which tours this browser has been shown. Storage may be blocked, and that must not matter. */
 
 export type Memory = Pick<Storage, "getItem" | "setItem">;
-export type Tour = "sim" | "solar" | "pulsar" | "quasar" | "magnetar" | "gravastar";
+export type Tour = "sim" | "solar" | "pulsar" | "quasar" | "magnetar" | "gravastar" | "pillars";
 
 const key = (tour: Tour) => `stellar-tour-${tour}`;
 

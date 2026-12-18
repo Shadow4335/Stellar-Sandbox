@@ -1,6 +1,6 @@
 # Stellar Sandbox
 
-Six places to fly around, built on [vgpu](https://vgpu.sh): a black hole, the Solar System, a pulsar, a
+Seven places to fly around, built on [vgpu](https://vgpu.sh): a black hole, the Solar System, a pulsar, a
 quasar, a magnetar and a gravastar. The black hole is Gargantua from *Interstellar*. It, the pulsar, the
 quasar, the magnetar and the gravastar each have an explainer that opens from the floating pill. An
 independent project, not affiliated with the film.
@@ -137,3 +137,11 @@ npm test          # physics, GPU-against-CPU and rendering tests
 npm run build
 npx vite-node scripts/snapshot.ts .   # writes film.png and physics.png
 ```
+
+## Pillars of Creation
+
+NASA's 3D model of the pillars, drawn as gas and coloured from Webb's near-infrared picture. The files in
+`public/pillars` are made from [the model](https://universe-of-learning.org/contents/products/pillars-of-creation-3d-model)
+(NASA, STScI, R. Crawford, L. Hustak) and Webb's NIRCam image (NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer,
+A. Pagan). The model is sculpted from observations, not measured. The faces Webb never saw, the depth of each star
+and the cloud at the base are invented.

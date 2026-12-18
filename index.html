@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Stellar Sandbox: six places in space to fly around</title>
+    <title>Stellar Sandbox: seven places in space to fly around</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%23171c24%27/%3E%3Cpath d=%27M-2 34L34 -2%27 stroke=%27%23ff8a4c%27 stroke-width=%275%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%279%27 fill=%27%23e8442c%27 stroke=%27%23f5f3ef%27/%3E%3Cellipse cx=%2719%27 cy=%2719%27 rx=%275%27 ry=%273%27 fill=%27%23f5f3ef%27 transform=%27rotate(-42 19 19)%27/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/intro/intro.css" />
@@ -13,9 +13,9 @@
       <div class="poster" aria-hidden="true">
         <i class="beam"></i><i class="ring"></i><i class="orbit high"></i><i class="orbit low"></i>
         <p class="note top left"><span data-date></span><br /><small data-time></small></p>
-        <p class="note top right">Stellar scapes<br /><small>Six destinations</small></p>
-        <p class="note bottom left">One dark sphere,<br />eight worlds,<br />a ticking star,<br />a blazing core,<br />a cracking one,<br />a sealed one</p>
-        <p class="note bottom right">Trajectory open,<br />six ways out,<br />pick your light</p>
+        <p class="note top right">Stellar scapes<br /><small>Seven destinations</small></p>
+        <p class="note bottom left">One dark sphere,<br />eight worlds,<br />a ticking star,<br />a blazing core,<br />a cracking one,<br />a sealed one,<br />a cradle of them</p>
+        <p class="note bottom right">Trajectory open,<br />seven ways out,<br />pick your light</p>
       </div>
       <canvas aria-hidden="true"></canvas>
       <p class="intro-caption" aria-live="polite"></p>
@@ -39,6 +39,8 @@
             <span class="portal mag" aria-hidden="true"><s></s><b></b><i></i></span>Enter a Magnetar</button>
           <button type="button" class="door" data-enter="gravastar">
             <span class="portal grv" aria-hidden="true"><s></s><b></b><i></i></span>Enter a Gravastar</button>
+          <button type="button" class="door" data-enter="pillars">
+            <span class="portal pil" aria-hidden="true"><s></s><b></b><i></i></span>Enter the Pillars</button>
         </div>
       </div>
       <button type="button" class="skip">Skip intro</button>
@@ -82,6 +84,9 @@
         <li><button type="button" class="card" data-go="gravastar">
           <span class="portal grv" aria-hidden="true"><s></s><b></b><i></i></span>
           <b class="card-name">Gravastar</b><span class="card-line">A black hole's double with no horizon.</span></button></li>
+        <li><button type="button" class="card" data-go="pillars">
+          <span class="portal pil" aria-hidden="true"><s></s><b></b><i></i></span>
+          <b class="card-name">Pillars of Creation</b><span class="card-line">Towers of gas where stars are born.</span></button></li>
         </ul>
       </div>
     </dialog>
@@ -382,6 +387,25 @@
           <button type="button" id="gravastar-reset" title="Reset view">Reset view</button>
           <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button>
           <button type="button" id="gravastar-readout" title="Numbers and waves" aria-pressed="true">Readout</button>
+        </span>
+        <p class="caption"></p>
+      </form>
+    </main>
+
+    <main id="pillars" aria-label="Pillars of Creation" hidden>
+      <canvas tabindex="0" aria-label="Pillars of Creation view. Drag or use arrow keys to orbit, scroll or plus and minus to zoom."></canvas>
+      <p class="message" role="alert" hidden></p>
+      <aside class="facts readout" aria-label="About the pillars"></aside>
+      <figure id="hand-view" hidden>
+        <div><video muted playsinline></video><canvas></canvas></div>
+        <figcaption aria-live="polite"></figcaption>
+      </figure>
+      <form class="controls sweep" onsubmit="return false">
+        <button type="button" class="fold" aria-expanded="true">Hide controls</button>
+        <span class="pair">
+          <button type="button" id="pillars-reset" title="Reset view">Reset view</button>
+          <button type="button" id="hand" title="Hand control" aria-pressed="false">Hand control</button>
+          <button type="button" id="pillars-readout" title="About the pillars" aria-pressed="true">About</button>
         </span>
         <p class="caption"></p>
       </form>
